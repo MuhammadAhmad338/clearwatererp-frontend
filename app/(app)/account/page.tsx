@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getCurrentUser } from "@/lib/auth";
+import { getAppUser } from "@/lib/auth";
 import { initials } from "@/lib/format";
 import { ChangePasswordForm } from "./change-password-form";
 
@@ -37,7 +37,7 @@ export default function AccountPage() {
 }
 
 async function Profile() {
-  const user = await getCurrentUser();
+  const user = await getAppUser();
   const rows = [
     ["Full name", user.fullName],
     ["Email", user.email],

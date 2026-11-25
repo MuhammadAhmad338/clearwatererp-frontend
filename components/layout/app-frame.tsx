@@ -7,7 +7,18 @@ import { MenuIcon, XIcon } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
 
 /** Responsive shell: fixed sidebar on desktop, slide-over drawer on mobile. */
-export function AppFrame({ sidebar, topbar, children }: { sidebar: ReactNode; topbar: ReactNode; children: ReactNode }) {
+export function AppFrame({
+  sidebar,
+  topbar,
+  banner,
+  children,
+}: {
+  sidebar: ReactNode;
+  topbar: ReactNode;
+  /** Optional full-width notice under the header (e.g. subscription status). */
+  banner?: ReactNode;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   // The drawer remembers which page it was opened on, so it closes itself after navigating.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -60,6 +71,7 @@ export function AppFrame({ sidebar, topbar, children }: { sidebar: ReactNode; to
           </button>
           <div className="flex flex-1 items-center justify-end gap-3">{topbar}</div>
         </header>
+        {banner}
         <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>

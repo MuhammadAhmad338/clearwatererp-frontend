@@ -120,3 +120,85 @@ export function PasswordChecklist({ value }: { value: string }) {
     </ul>
   );
 }
+
+type SelectFieldProps = {
+  label: string;
+  name: string;
+  options: { value: string; label: string }[];
+  defaultValue?: string;
+  errors?: string[];
+  hint?: ReactNode;
+  className?: string;
+};
+
+export function SelectField({ label, name, options, defaultValue, errors, hint, className }: SelectFieldProps) {
+  const id = useId();
+  const hasError = !!errors?.length;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      <select
+        id={id}
+        name={name}
+        defaultValue={defaultValue}
+        aria-invalid={hasError || undefined}
+        className={`${inputBase} ${hasError ? inputErr : inputOk} pr-8`}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {hasError ? (
+        <p className="mt-1.5 text-xs text-red-600">{errors!.join(" ")}</p>
+      ) : hint ? (
+        <p className="mt-1.5 text-xs text-slate-500">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+type TextareaFieldProps = {
+  label: string;
+  name: string;
+  defaultValue?: string;
+  placeholder?: string;
+  rows?: number;
+  maxLength?: number;
+  errors?: string[];
+  className?: string;
+};
+
+export function TextareaField({ label, name, errors, className, rows = 3, ...props }: TextareaFieldProps) {
+  const id = useId();
+  const hasError = !!errors?.length;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      <textarea id={id} name={name} rows={rows} className={`${inputBase} ${hasError ? inputErr : inputOk}`} {...props} />
+      {hasError && <p className="mt-1.5 text-xs text-red-600">{errors!.join(" ")}</p>}
+    </div>
+  );
+}
+
+export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }}
+      className="shrink-0 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+    >
+      {copied ? "Copied ✓" : label}
+    </button>
+  );
+}

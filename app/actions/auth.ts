@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { apiFetch, ApiError } from "@/lib/api";
+import { apiFetch, ApiError, ErrorCode } from "@/lib/api";
 import { clearSession, getSessionToken, setSession } from "@/lib/session";
 import type { AuthResponse, FormState } from "@/lib/types";
 
@@ -29,6 +29,7 @@ function str(formData: FormData, key: string) {
 }
 
 function toFormState(err: unknown, values?: Record<string, string>): FormState {
+  if (err instanceof ApiError && err.code === ErrorCode.PasswordChangeRequired) redirect("/change-password");
   if (err instanceof ApiError) {
     return { message: err.message, fieldErrors: err.fieldErrors, values };
   }
@@ -46,17 +47,20 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (!password) fieldErrors.password = ["Password is required."];
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
+  let mustChangePassword = false;
   try {
     const res = await apiFetch<AuthResponse>("/api/auth/login", {
       method: "POST",
       body: { email, password },
     });
     await setSession(res.accessToken, res.expiresAt);
+    mustChangePassword = res.user.mustChangePassword;
   } catch (err) {
     return toFormState(err, values);
   }
 
-  redirect(safeNext(formData.get("next")));
+  // Logins created with a temporary password must set their own before anything else.
+  redirect(mustChangePassword ? "/change-password" : safeNext(formData.get("next")));
 }
 
 export async function register(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -91,7 +95,8 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
   redirect("/dashboard");
 }
 
-export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Shared by the account page and the forced change after a temporary password. */
+async function submitPasswordChange(formData: FormData): Promise<FormState> {
   const currentPassword = formData.get("currentPassword")?.toString() ?? "";
   const newPassword = formData.get("newPassword")?.toString() ?? "";
   const confirmPassword = formData.get("confirmPassword")?.toString() ?? "";
@@ -116,13 +121,25 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/logout?reason=expired");
     if (err instanceof ApiError && err.status === 400 && !Object.keys(err.fieldErrors).length) {
-      // Business rule failure, e.g. "Current password is incorrect."
-      return { fieldErrors: { currentPassword: [err.message] } };
+      // Business rule failure: "Current password is incorrect." or "must differ from the current one".
+      const field = /current password is incorrect/i.test(err.message) ? "currentPassword" : "newPassword";
+      return { fieldErrors: { [field]: [err.message] } };
     }
     return toFormState(err);
   }
 
   return { success: true, message: "Your password has been changed." };
+}
+
+export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  return submitPasswordChange(formData);
+}
+
+/** Replacing a temporary password: on success, continue into the app. */
+export async function completeRequiredPasswordChange(_prev: FormState, formData: FormData): Promise<FormState> {
+  const result = await submitPasswordChange(formData);
+  if (result?.success) redirect("/dashboard");
+  return result;
 }
 
 export async function logout() {

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BuildingIcon, KeyIcon, ShieldIcon, UserCogIcon } from "@/components/icons";
-import { getCurrentUser } from "@/lib/auth";
-import { describePermission } from "@/lib/format";
+import { BuildingIcon, KeyIcon, LockIcon, UserCogIcon } from "@/components/icons";
+import { getAppUser, getSubscription } from "@/lib/auth";
+import { describeDaysLeft, describePermission, formatDate } from "@/lib/format";
 import { navSections } from "@/lib/nav";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -16,14 +16,21 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const user = await getCurrentUser();
+  const [user, subscription] = await Promise.all([getAppUser(), getSubscription()]);
   const firstName = user.fullName.split(" ")[0];
 
+  const expired = user.subscriptionStatus === "Expired";
   const stats = [
     { label: "Company", value: user.companyName, icon: BuildingIcon },
     { label: "Plan", value: user.plan, icon: KeyIcon },
+    {
+      label: "Paid until",
+      value: formatDate(user.paidUntil),
+      note: describeDaysLeft(user.daysLeft),
+      tone: expired ? "text-red-600" : user.daysLeft <= 7 ? "text-amber-600" : "text-emerald-600",
+      icon: LockIcon,
+    },
     { label: "Your role", value: user.role, icon: UserCogIcon },
-    { label: "Permissions", value: String(user.permissions.length), icon: ShieldIcon },
   ];
 
   const modules = navSections
@@ -46,16 +53,55 @@ async function Dashboard() {
       </div>
 
       <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon }) => (
+        {stats.map(({ label, value, note, tone, icon: Icon }) => (
           <div key={label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <dt className="text-sm font-medium text-slate-500">{label}</dt>
               <Icon className="size-5 text-slate-400" />
             </div>
             <dd className="mt-2 truncate text-xl font-semibold text-slate-900">{value}</dd>
+            {note && <dd className={`mt-0.5 text-xs font-medium ${tone}`}>{note}</dd>}
           </div>
         ))}
       </dl>
+
+      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+          <div>
+            <h2 className="font-semibold">Plan usage</h2>
+            <p className="text-sm text-slate-500">What your {subscription.plan} plan includes.</p>
+          </div>
+          {subscription.isReadOnly && (
+            <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">Read-only</span>
+          )}
+        </header>
+        <ul className="grid gap-px bg-slate-100 sm:grid-cols-3">
+          {subscription.usage.map(({ resource, used, limit }) => {
+            const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+            const full = limit !== null && used >= limit;
+            return (
+              <li key={resource} className="bg-white px-5 py-4">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-sm font-medium text-slate-700">{resource}</span>
+                  <span className="text-sm tabular-nums text-slate-900">
+                    <span className="font-semibold">{used.toLocaleString()}</span>
+                    <span className="text-slate-400"> / {limit === null ? "Unlimited" : limit.toLocaleString()}</span>
+                  </span>
+                </div>
+                {limit !== null && (
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full ${full ? "bg-red-500" : pct >= 80 ? "bg-amber-500" : "bg-brand-500"}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
+                {full && <p className="mt-1.5 text-xs text-red-600">Limit reached. Upgrade your plan to add more.</p>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="rounded-xl border border-slate-200 bg-white shadow-xs lg:col-span-2">

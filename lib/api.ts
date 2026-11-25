@@ -9,6 +9,8 @@ export class ApiError extends Error {
     message: string,
     /** Field errors from ValidationProblemDetails, keyed by camelCase field name. */
     public fieldErrors: Record<string, string[]> = {},
+    /** Machine-readable reason from the API, e.g. "subscription_expired". */
+    public code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -20,6 +22,14 @@ type ApiOptions = {
   body?: unknown;
   token?: string;
 };
+
+/** `code` values the API returns in ProblemDetails. */
+export const ErrorCode = {
+  RegistrationDisabled: "registration_disabled",
+  PasswordChangeRequired: "password_change_required",
+  SubscriptionExpired: "subscription_expired",
+  PlanLimitReached: "plan_limit_reached",
+} as const;
 
 export async function apiFetch<T>(path: string, { method = "GET", body, token }: ApiOptions = {}): Promise<T> {
   let res: Response;
@@ -55,7 +65,7 @@ export async function apiFetch<T>(path: string, { method = "GET", body, token }:
       Object.keys(fieldErrors).length > 0
         ? "Please fix the highlighted fields."
         : (data?.title ?? data?.detail ?? `Request failed (${res.status}).`);
-    throw new ApiError(res.status, message, fieldErrors);
+    throw new ApiError(res.status, message, fieldErrors, typeof data?.code === "string" ? data.code : undefined);
   }
 
   return data as T;
