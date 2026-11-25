@@ -1,0 +1,122 @@
+"use client";
+
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { AlertIcon, CheckCircleIcon, EyeIcon, EyeOffIcon } from "@/components/icons";
+
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  name: string;
+  errors?: string[];
+  hint?: ReactNode;
+  /** Optional element rendered to the right of the label (e.g. "Forgot password?"). */
+  aside?: ReactNode;
+};
+
+const inputBase =
+  "block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:ring-4 disabled:cursor-not-allowed disabled:bg-slate-50";
+const inputOk = "border-slate-300 focus:border-brand-500 focus:ring-brand-500/15";
+const inputErr = "border-red-400 focus:border-red-500 focus:ring-red-500/15";
+
+export function Field({ label, name, errors, hint, aside, type = "text", className, ...props }: FieldProps) {
+  const id = useId();
+  const [reveal, setReveal] = useState(false);
+  const isPassword = type === "password";
+  const hasError = !!errors?.length;
+  const describedBy = hasError ? `${id}-error` : hint ? `${id}-hint` : undefined;
+
+  return (
+    <div className={className}>
+      <div className="mb-1.5 flex items-center justify-between">
+        <label htmlFor={id} className="text-sm font-medium text-slate-700">
+          {label}
+        </label>
+        {aside}
+      </div>
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          type={isPassword && reveal ? "text" : type}
+          aria-invalid={hasError || undefined}
+          aria-describedby={describedBy}
+          className={`${inputBase} ${hasError ? inputErr : inputOk} ${isPassword ? "pr-10" : ""}`}
+          {...props}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setReveal((r) => !r)}
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-600"
+            aria-label={reveal ? "Hide password" : "Show password"}
+            tabIndex={-1}
+          >
+            {reveal ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
+          </button>
+        )}
+      </div>
+      {hasError ? (
+        <ul id={`${id}-error`} className="mt-1.5 space-y-0.5 text-xs text-red-600">
+          {errors!.map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-slate-500">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function SubmitButton({ pending, children, className = "" }: { pending: boolean; children: ReactNode; className?: string }) {
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-70 ${className}`}
+    >
+      {pending && (
+        <svg className="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity=".25" strokeWidth="4" />
+          <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      )}
+      {children}
+    </button>
+  );
+}
+
+export function Alert({ tone = "error", children }: { tone?: "error" | "success" | "info"; children: ReactNode }) {
+  const styles = {
+    error: "border-red-200 bg-red-50 text-red-800",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    info: "border-brand-200 bg-brand-50 text-brand-800",
+  }[tone];
+  const Icon = tone === "success" ? CheckCircleIcon : AlertIcon;
+  return (
+    <div role={tone === "error" ? "alert" : "status"} className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm ${styles}`}>
+      <Icon className="mt-px size-4 shrink-0" />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+/** Live checklist mirroring the API's password rules. */
+export function PasswordChecklist({ value }: { value: string }) {
+  const rules = [
+    { ok: value.length >= 8 && value.length <= 72, label: "8–72 characters" },
+    { ok: /[A-Za-z]/.test(value), label: "A letter" },
+    { ok: /[0-9]/.test(value), label: "A number" },
+  ];
+  return (
+    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      {rules.map((r) => (
+        <li key={r.label} className={`flex items-center gap-1.5 ${r.ok ? "text-emerald-600" : "text-slate-500"}`}>
+          <span className={`size-1.5 rounded-full ${r.ok ? "bg-emerald-500" : "bg-slate-300"}`} />
+          {r.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
