@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { adjustBalance, deleteParty, recordPayment, saveParty } from "@/app/actions/erp";
 import { ConfirmAction, FormDialog } from "@/components/ui/action-form";
+import { buttonClass } from "@/components/ui/button-class";
 import { Field, SelectField, TextareaField } from "@/components/ui/form";
 import { Badge, Card, EmptyState, FilterBar, FilterDate, NoAccess, PageHeader, Pagination, Table, Td, Th } from "@/components/ui/page";
 import { getAppUser } from "@/lib/auth";
@@ -8,9 +9,10 @@ import { todayIso } from "@/lib/dates";
 import { erpFetch, erpGetOr404, qs } from "@/lib/erp";
 import { formatDate, formatMoney, humanize } from "@/lib/format";
 import { describeBalance, type PartyConfig } from "@/lib/party";
-import { can, writeAccess } from "@/lib/permissions";
+import { can, P, writeAccess } from "@/lib/permissions";
 import { dateParam, hrefWith, pageParam, type SearchParams } from "@/lib/search-params";
 import { PAYMENT_METHODS, type PagedResult, type PartyDto, type PaymentDto, type StatementDto } from "@/lib/types";
+import { PrintLink } from "@/components/print/print-link";
 import { PartyFields } from "./party-fields";
 import { VoidPaymentButton } from "./void-payment-button";
 
@@ -158,6 +160,30 @@ export async function PartyDetail({
         </div>
       </dl>
 
+      {cfg.kind === "suppliers" && can(user, P.PurchasesView) && (
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/purchases/orders?supplierId=${party.id}`} className={buttonClass("secondary", "sm")}>
+            Purchase orders
+          </Link>
+          <Link href={`/purchases/bills?supplierId=${party.id}`} className={buttonClass("secondary", "sm")}>
+            Bills
+          </Link>
+          <Link href={`/purchases/returns?supplierId=${party.id}`} className={buttonClass("secondary", "sm")}>
+            Returns
+          </Link>
+          {can(user, P.PurchasesManage) && (
+            <>
+              <Link href={`/purchases/orders/new?supplierId=${party.id}`} className={buttonClass("ghost", "sm")}>
+                + New order
+              </Link>
+              <Link href={`/purchases/bills/new?supplierId=${party.id}`} className={buttonClass("ghost", "sm")}>
+                + New bill
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+
       {(party.address || party.taxNumber || party.notes) && (
         <Card>
           <dl className="grid gap-4 text-sm sm:grid-cols-3">
@@ -183,7 +209,12 @@ export async function PartyDetail({
         </Card>
       )}
 
-      <Card title="Statement" description="Every entry in this account, with the running balance." bodyClassName="">
+      <Card
+        title="Statement"
+        description="Every entry in this account, with the running balance."
+        bodyClassName=""
+        actions={<PrintLink size="sm" href={`/print/statements/${cfg.kind}/${party.id}${qs({ from, to })}`} />}
+      >
         <FilterBar action={path}>
           <FilterDate name="from" label="From" defaultValue={from} />
           <FilterDate name="to" label="To" defaultValue={to} />

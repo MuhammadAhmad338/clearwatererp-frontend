@@ -79,10 +79,25 @@ export function Field({ label, name, errors: explicitErrors, hint, aside, type =
   );
 }
 
-export function SubmitButton({ pending, children, className = "" }: { pending: boolean; children: ReactNode; className?: string }) {
+export function SubmitButton({
+  pending,
+  children,
+  className = "",
+  name,
+  value,
+}: {
+  pending: boolean;
+  children: ReactNode;
+  className?: string;
+  /** Sent with the form when this button submits it. */
+  name?: string;
+  value?: string;
+}) {
   return (
     <button
       type="submit"
+      name={name}
+      value={value}
       disabled={pending}
       className={`inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-70 ${className}`}
     >

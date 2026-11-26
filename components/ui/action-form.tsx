@@ -40,6 +40,9 @@ export function ActionForm({
   footer,
   disabled,
   hideSuccessMessage,
+  secondarySubmit,
+  submitField,
+  validate,
 }: {
   action: FormAction;
   children: ReactNode;
@@ -53,9 +56,16 @@ export function ActionForm({
   footer?: ReactNode;
   disabled?: boolean;
   hideSuccessMessage?: boolean;
+  /** A second submit button that adds `name=value` to the form (e.g. "Save & post" sends post=true). */
+  secondarySubmit?: { label: string; name: string; value: string; disabled?: boolean; disabledReason?: string };
+  /** `name=value` sent by the main submit button. */
+  submitField?: { name: string; value: string };
+  /** Checked before sending; return a message to stop the submit and show it. */
+  validate?: () => string | null;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
+  const [clientError, setClientError] = useState<string | null>(null);
   // Every ActionForm writes, so an expired (read-only) subscription disables it everywhere.
   const readOnly = useAppSelector(selectIsReadOnly);
   disabled = disabled || readOnly;
@@ -78,11 +88,17 @@ export function ActionForm({
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
-        const formData = new FormData(e.currentTarget);
+        const problem = validate?.() ?? null;
+        setClientError(problem);
+        if (problem) return;
+        // Include the clicked button's name/value (for secondarySubmit).
+        const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+        const formData = new FormData(e.currentTarget, submitter);
         startTransition(() => formAction(formData));
       }}
     >
-      {state?.message && !(state.success && hideSuccessMessage) && (
+      {clientError && <Alert>{clientError}</Alert>}
+      {!clientError && state?.message && !(state.success && hideSuccessMessage) && (
         <Alert tone={state.success ? "success" : "error"}>
           {state.message}
           {extra.length > 0 && (
@@ -100,7 +116,23 @@ export function ActionForm({
         {disabled ? (
           <span className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-400">{submitLabel}</span>
         ) : (
-          <SubmitButton pending={pending}>{pending ? pendingLabel : submitLabel}</SubmitButton>
+          <>
+            {secondarySubmit && (
+              <button
+                type="submit"
+                name={secondarySubmit.name}
+                value={secondarySubmit.value}
+                disabled={pending || secondarySubmit.disabled}
+                title={secondarySubmit.disabled ? secondarySubmit.disabledReason : undefined}
+                className="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {secondarySubmit.label}
+              </button>
+            )}
+            <SubmitButton pending={pending} name={submitField?.name} value={submitField?.value}>
+              {pending ? pendingLabel : submitLabel}
+            </SubmitButton>
+          </>
         )}
       </div>
     </form>

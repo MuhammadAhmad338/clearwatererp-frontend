@@ -147,6 +147,16 @@ async function Movements({ searchParams }: { searchParams: Promise<SearchParams>
                   <Td align="right">{formatQty(m.balanceAfter)}</Td>
                   <Td align="right" className="text-slate-600">{m.unitCost === null ? "—" : formatMoney(m.unitCost)}</Td>
                   <Td className="max-w-xs text-xs text-slate-600">
+                    {m.referenceType === "PurchaseBill" && (
+                      <Link href={`/purchases/bills/${m.referenceId}`} className="font-semibold text-brand-600 hover:text-brand-700">
+                        View bill
+                      </Link>
+                    )}
+                    {m.referenceType === "PurchaseReturn" && (
+                      <Link href={`/purchases/returns/${m.referenceId}`} className="font-semibold text-brand-600 hover:text-brand-700">
+                        View return
+                      </Link>
+                    )}
                     {m.note && <p>{m.note}</p>}
                     {m.createdBy && <p className="text-slate-400">{m.createdBy}</p>}
                   </Td>

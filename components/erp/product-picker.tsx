@@ -1,19 +1,36 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { searchProductOptions } from "@/app/actions/erp";
 import { formatQty } from "@/lib/format";
 import type { ProductOption } from "@/lib/types";
 
-/** Search-as-you-type product picker for stock forms (stock items only). */
+/** A typed code/name that clearly means one product: exact SKU or name, or the only search result. */
+function exactMatch(text: string, options: ProductOption[]) {
+  const t = text.trim().toLowerCase();
+  if (!t) return null;
+  return options.find((p) => p.sku.toLowerCase() === t || p.name.toLowerCase() === t) ?? (options.length === 1 ? options[0] : null);
+}
+
+/**
+ * Search-as-you-type product picker. Stock items only, unless `includeServices` (purchase lines).
+ * Typing alone doesn't select a product: pick from the list, press Enter, or leave the box when the
+ * text matches exactly one product.
+ */
 export function ProductPicker({
   value,
   onChange,
   invalid,
+  includeServices = false,
+  onTextChange,
 }: {
   value: ProductOption | null;
   onChange: (product: ProductOption | null) => void;
   invalid?: boolean;
+  includeServices?: boolean;
+  /** Reports text typed but not (yet) picked, so the form can flag the line. */
+  onTextChange?: (text: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ProductOption[]>([]);
@@ -28,7 +45,7 @@ export function ProductPicker({
     let cancelled = false;
     const t = setTimeout(async () => {
       setLoading(true);
-      const results = await searchProductOptions(query);
+      const results = await searchProductOptions(query, includeServices);
       if (!cancelled) {
         setOptions(results);
         setActive(0);
@@ -39,19 +56,36 @@ export function ProductPicker({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [query, open]);
+  }, [query, open, includeServices]);
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => !boxRef.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, []);
+  const setText = (text: string) => {
+    setQuery(text);
+    onTextChange?.(text);
+  };
 
   const choose = (p: ProductOption) => {
     onChange(p);
     setOpen(false);
-    setQuery("");
+    setText("");
   };
+
+  // Leaving the box with text: select it if it clearly means one product (fresh search, so a
+  // fast typist isn't matched against results for an older query).
+  const resolveTypedText = async () => {
+    setOpen(false);
+    const text = query.trim();
+    if (!text) return;
+    const match = exactMatch(text, await searchProductOptions(text, includeServices));
+    if (match) choose(match);
+  };
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (open && !boxRef.current?.contains(e.target as Node)) void resolveTypedText();
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  });
 
   if (value) {
     return (
@@ -59,7 +93,12 @@ export function ProductPicker({
         <span className="min-w-0">
           <span className="block truncate font-medium text-slate-900">{value.name}</span>
           <span className="block text-xs text-slate-500">
-            <span className="font-mono">{value.sku}</span> · {formatQty(value.onHand)} {value.unitSymbol} on hand
+            <span className="font-mono">{value.sku}</span> ·{" "}
+            {value.type === "Service"
+              ? "Service"
+              : Number.isFinite(value.onHand)
+                ? `${formatQty(value.onHand)} ${value.unitSymbol} on hand`
+                : value.unitSymbol}
           </span>
         </span>
         <button type="button" onClick={() => onChange(null)} className="text-xs font-semibold text-slate-500 hover:text-slate-800">
@@ -80,8 +119,12 @@ export function ProductPicker({
         placeholder="Search or scan a product…"
         onFocus={() => setOpen(true)}
         onChange={(e) => {
-          setQuery(e.target.value);
+          setText(e.target.value);
           setOpen(true);
+        }}
+        onBlur={(e) => {
+          // Tabbing away (a click on the list keeps focus via preventDefault).
+          if (!boxRef.current?.contains(e.relatedTarget as Node)) void resolveTypedText();
         }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
@@ -94,6 +137,7 @@ export function ProductPicker({
             // Scanners send Enter: pick the highlighted match instead of submitting the form.
             e.preventDefault();
             if (options[active]) choose(options[active]);
+            else void resolveTypedText();
           } else if (e.key === "Escape") {
             setOpen(false);
           }
@@ -102,12 +146,26 @@ export function ProductPicker({
           invalid ? "border-red-400 focus:ring-red-500/15" : "border-slate-300 focus:border-brand-500 focus:ring-brand-500/15"
         }`}
       />
+      {/* Typed but not picked: say so, instead of looking like a filled-in product. */}
+      {!open && query.trim() && (
+        <p className={`mt-1 text-xs ${invalid ? "text-red-600" : "text-amber-700"}`}>Not selected. Choose a product from the list.</p>
+      )}
       {open && (
         <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
           {loading && options.length === 0 ? (
             <li className="px-3 py-2 text-sm text-slate-500">Searching…</li>
           ) : options.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-slate-500">No stock items found.</li>
+            <li className="px-3 py-2 text-sm text-slate-500">
+              {includeServices ? "No products found." : "No stock items found."}{" "}
+              <Link
+                href="/products/new"
+                target="_blank"
+                onMouseDown={(e) => e.preventDefault()}
+                className="font-semibold text-brand-600 hover:text-brand-700"
+              >
+                Create a new product ↗
+              </Link>
+            </li>
           ) : (
             options.map((p, i) => (
               <li
@@ -123,7 +181,8 @@ export function ProductPicker({
               >
                 <span className="font-medium text-slate-900">{p.name}</span>
                 <span className="block text-xs text-slate-500">
-                  <span className="font-mono">{p.sku}</span> · {formatQty(p.onHand)} {p.unitSymbol} on hand
+                  <span className="font-mono">{p.sku}</span> ·{" "}
+                  {p.type === "Service" ? "Service" : `${formatQty(p.onHand)} ${p.unitSymbol} on hand`}
                 </span>
               </li>
             ))

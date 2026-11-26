@@ -8,6 +8,9 @@ const tones: Record<StockMovementType, "green" | "red" | "blue" | "amber" | "gra
   AdjustmentOut: "red",
   TransferIn: "green",
   TransferOut: "amber",
+  PurchaseReceipt: "green",
+  PurchaseReturn: "amber",
+  PurchaseVoid: "red",
 };
 
 export function MovementTypeBadge({ type }: { type: StockMovementType }) {

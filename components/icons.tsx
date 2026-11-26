@@ -88,3 +88,15 @@ export const PlusIcon = (p: IconProps) => (
 export const ScanIcon = (p: IconProps) => (
   <Icon {...p}><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><path d="M8 9v6M11 9v6M14 9v6M17 9v6" /></Icon>
 );
+export const ClipboardIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" /></Icon>
+);
+export const ReceiptIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6M9 16h3" /></Icon>
+);
+export const UndoIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></Icon>
+);
+export const PrinterIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M7 9V3h10v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></Icon>
+);

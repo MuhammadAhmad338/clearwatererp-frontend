@@ -42,6 +42,31 @@ export const ErrorCode = {
 
 type ProblemDetails = { title?: string; detail?: string; code?: unknown; errors?: Record<string, string[]> };
 
+/**
+ * Maps ASP.NET validation errors onto our camelCase field names and replaces model-binding
+ * internals with plain messages:
+ *   "Email"                -> email
+ *   "Lines[0].Quantity"    -> lines[0].Quantity      (shown as "Line 1: ...")
+ *   "$.supplierId" (JSON value couldn't be converted) -> supplierId: "This value isn't valid."
+ *   "request" ("The request field is required.")     -> dropped; it only accompanies the above
+ */
+function normalizeFieldErrors(errors: Record<string, string[]> | undefined): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (!errors || typeof errors !== "object") return out;
+  for (const [rawKey, messages] of Object.entries(errors)) {
+    if (rawKey === "request" || rawKey === "") continue;
+    if (rawKey.startsWith("$.")) {
+      const key = rawKey.slice(2);
+      out[key.charAt(0).toLowerCase() + key.slice(1)] = ["This value isn't valid."];
+      continue;
+    }
+    out[rawKey.charAt(0).toLowerCase() + rawKey.slice(1)] = messages;
+  }
+  // Nothing usable left (only binding noise): report the request as invalid in general.
+  if (Object.keys(out).length === 0 && Object.keys(errors).length > 0) out.$ = ["Some of the information sent wasn't valid."];
+  return out;
+}
+
 /** Turns an axios failure into an ApiError the forms and pages understand. */
 function toApiError(err: AxiosError<ProblemDetails>): ApiError {
   if (!err.response) {
@@ -51,13 +76,7 @@ function toApiError(err: AxiosError<ProblemDetails>): ApiError {
   }
 
   const { status, data } = err.response;
-  const fieldErrors: Record<string, string[]> = {};
-  if (data?.errors && typeof data.errors === "object") {
-    for (const [key, messages] of Object.entries(data.errors)) {
-      // "Email" -> "email", "CompanyName" -> "companyName"
-      fieldErrors[key.charAt(0).toLowerCase() + key.slice(1)] = messages;
-    }
-  }
+  const fieldErrors = normalizeFieldErrors(data?.errors);
   const message =
     Object.keys(fieldErrors).length > 0
       ? "Please fix the highlighted fields."

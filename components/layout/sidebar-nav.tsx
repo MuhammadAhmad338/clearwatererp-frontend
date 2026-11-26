@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 import {
   BoxIcon,
   BuildingIcon,
+  ClipboardIcon,
+  ReceiptIcon,
+  UndoIcon,
   HistoryIcon,
   HomeIcon,
   LayersIcon,
@@ -29,6 +32,9 @@ const icons: Record<NavItem["icon"], typeof HomeIcon> = {
   history: HistoryIcon,
   tag: TagIcon,
   wallet: WalletIcon,
+  clipboard: ClipboardIcon,
+  receipt: ReceiptIcon,
+  undo: UndoIcon,
 };
 
 export function SidebarNav({ permissions }: { permissions: string[] }) {

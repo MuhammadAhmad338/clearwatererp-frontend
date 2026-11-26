@@ -46,6 +46,9 @@ Start the API first (`dotnet run` in `ClearwaterERP.Api`), then open http://loca
 | `/catalog` | `/api/categories`, `/api/units` | `inventory.view` / `inventory.manage` |
 | `/customers`, `/customers/[id]`, `/customers/payments` | `/api/customers` (statement, payments, void, adjustments) | `customers.*` |
 | `/suppliers`, `/suppliers/[id]`, `/suppliers/payments` | `/api/suppliers` (same screens as customers) | `suppliers.*` |
+| `/purchases/orders` (+ `new`, `[id]`, `[id]/edit`) | `/api/purchases/orders` (approve, cancel, close, "Receive goods" → draft bill) | `purchases.view` / `purchases.manage` |
+| `/purchases/bills` (+ `new`, `[id]`, `[id]/edit`) | `/api/purchases/bills` (save draft / save & post, post, void, delete draft) | `purchases.manage`; posting & voiding need `purchases.post` |
+| `/purchases/returns` (+ `new?billId=`, `[id]`) | `/api/purchases/returns` | creating needs `purchases.post` |
 | `/users` | `/api/users` | `users.view` / `users.manage` |
 | `/roles`, `/roles/new`, `/roles/[id]` | `/api/roles` | `roles.view` / `roles.manage` |
 | `/company` | `/api/tenant`, `/api/tenant/subscription` | rename needs `tenant.manage` |

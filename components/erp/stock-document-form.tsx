@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { postStockAdjustment, postStockTransfer } from "@/app/actions/erp";
 import { XIcon } from "@/components/icons";
 import { ActionForm } from "@/components/ui/action-form";
@@ -60,6 +60,20 @@ export function StockDocumentForm({
   const isAdjust = mode === "adjust";
 
   const update = (key: string, changes: Partial<Omit<DraftLine, "key">>) => dispatch(lineChanged({ kind: mode, key, changes }));
+  // Text typed in a product box but not picked (not part of the saved draft).
+  const [pendingText, setPendingText] = useState<Record<string, string>>({});
+  const [showLineErrors, setShowLineErrors] = useState(false);
+  const unfinished = (l: DraftLine) => !l.product && !!((pendingText[l.key] ?? "").trim() || l.quantity || l.unitCost);
+  const validate = () => {
+    const i = lines.findIndex(unfinished);
+    if (i >= 0) {
+      setShowLineErrors(true);
+      const typed = (pendingText[lines[i].key] ?? "").trim();
+      return `Line ${i + 1}: choose a product from the list${typed ? ` (“${typed}” was typed but not selected)` : ""}.`;
+    }
+    if (!lines.some((l) => l.product)) return "Add at least one product.";
+    return null;
+  };
   const draftCount = lines.filter((l) => l.product).length;
 
   const payload = lines
@@ -93,6 +107,7 @@ export function StockDocumentForm({
       pendingLabel="Posting…"
       disabled={!!disabledReason}
       onSuccess={() => dispatch(draftCleared(mode))}
+      validate={validate}
       resetOnSuccess
       className="space-y-6"
     >
@@ -158,7 +173,12 @@ export function StockDocumentForm({
         <div className="mt-3 space-y-3">
           {lines.map((line, i) => (
             <div key={line.key} className="grid items-start gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_auto_8rem_8rem_auto]">
-              <ProductPicker value={line.product} onChange={(product) => update(line.key, { product })} />
+              <ProductPicker
+                value={line.product}
+                onChange={(product) => update(line.key, { product })}
+                invalid={showLineErrors && unfinished(line)}
+                onTextChange={(text) => setPendingText((t) => ({ ...t, [line.key]: text }))}
+              />
               {isAdjust && !opening ? (
                 <select
                   aria-label="Add or remove"

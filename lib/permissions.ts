@@ -17,6 +17,9 @@ export const P = {
   SuppliersView: "suppliers.view",
   SuppliersManage: "suppliers.manage",
   SuppliersPayments: "suppliers.payments",
+  PurchasesView: "purchases.view",
+  PurchasesManage: "purchases.manage",
+  PurchasesPost: "purchases.post",
 } as const;
 
 /** Readable labels for the role editor, grouped by module. */
@@ -54,6 +57,14 @@ export const PERMISSION_GROUPS: { module: string; items: { key: string; label: s
       { key: P.SuppliersView, label: "View suppliers" },
       { key: P.SuppliersManage, label: "Manage suppliers" },
       { key: P.SuppliersPayments, label: "Pay suppliers & adjust balances" },
+    ],
+  },
+  {
+    module: "Purchasing",
+    items: [
+      { key: P.PurchasesView, label: "View purchases", hint: "Orders, bills, returns" },
+      { key: P.PurchasesManage, label: "Manage purchases", hint: "Create orders and draft bills" },
+      { key: P.PurchasesPost, label: "Post purchases", hint: "Post or void bills (stock and balances change), returns" },
     ],
   },
 ];

@@ -11,7 +11,7 @@ const AUTO_DISMISS_MS = 4500;
 export function Toaster() {
   const toasts = useAppSelector(selectToasts);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:left-auto">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 print:hidden bottom-4 z-50 flex flex-col items-end gap-2 sm:left-auto">
       {toasts.map((t) => (
         <ToastItem key={t.id} toast={t} />
       ))}

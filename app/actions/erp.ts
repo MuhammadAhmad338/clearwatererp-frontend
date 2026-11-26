@@ -49,6 +49,16 @@ function kindOf(fd: FormData): PartyKind {
 }
 
 /**
+ * Required dropdowns, checked before calling the API so an empty id is never sent
+ * (the API can't parse "" as an id and would answer with a technical error).
+ */
+function requireChoices(fd: FormData, fields: Record<string, string>): FormState | null {
+  const fieldErrors: Record<string, string[]> = {};
+  for (const [key, message] of Object.entries(fields)) if (!text(fd, key)) fieldErrors[key] = [message];
+  return Object.keys(fieldErrors).length ? { message: "Please fix the highlighted fields.", fieldErrors } : null;
+}
+
+/**
  * Runs an API call for a form: refreshes the page data on success, turns API errors into
  * form errors, and lets redirects (session expired, password change) through.
  */
@@ -74,11 +84,15 @@ export async function renameCompany(_p: FormState, fd: FormData) {
 // ---------- Users ----------
 
 export async function createUser(_p: FormState, fd: FormData) {
+  const missing = requireChoices(fd, { roleId: "Choose a role." });
+  if (missing) return missing;
   const body = { fullName: req(fd, "fullName"), email: req(fd, "email"), password: req(fd, "password"), roleId: req(fd, "roleId") };
   return run(() => erpFetch<UserDto>("/api/users", { method: "POST", body }), "User added. Share the password with them securely.");
 }
 
 export async function updateUser(_p: FormState, fd: FormData) {
+  const missing = requireChoices(fd, { roleId: "Choose a role." });
+  if (missing) return missing;
   const body = { fullName: req(fd, "fullName"), roleId: req(fd, "roleId"), isActive: bool(fd, "isActive") };
   return run(() => erpFetch<UserDto>(`/api/users/${id(fd)}`, { method: "PUT", body }), "User saved.");
 }
@@ -169,6 +183,8 @@ export async function deleteWarehouse(_p: FormState, fd: FormData) {
 // ---------- Products ----------
 
 export async function saveProduct(_p: FormState, fd: FormData): Promise<FormState> {
+  const missing = requireChoices(fd, { unitId: "Choose a unit." });
+  if (missing) return missing;
   const productId = text(fd, "id");
   const body = {
     sku: req(fd, "sku"),
@@ -214,11 +230,21 @@ export async function findProductByCode(_p: FormState, fd: FormData): Promise<Fo
   redirect(`/products/${product.id}`);
 }
 
-/** Product search for the pickers in stock forms. */
-export async function searchProductOptions(search: string): Promise<ProductOption[]> {
+/** Product search for pickers: stock items only (stock forms), or services too (purchase lines, e.g. freight). */
+export async function searchProductOptions(search: string, includeServices = false): Promise<ProductOption[]> {
   try {
-    const res = await erpFetch<PagedResult<ProductDto>>(`/api/products${qs({ search: search.trim(), pageSize: 20, type: "Stock" })}`);
-    return res.items.map((p) => ({ id: p.id, sku: p.sku, name: p.name, unitSymbol: p.unitSymbol, onHand: p.onHand, type: p.type }));
+    const res = await erpFetch<PagedResult<ProductDto>>(
+      `/api/products${qs({ search: search.trim(), pageSize: 20, type: includeServices ? undefined : "Stock" })}`,
+    );
+    return res.items.map((p) => ({
+      id: p.id,
+      sku: p.sku,
+      name: p.name,
+      unitSymbol: p.unitSymbol,
+      onHand: p.onHand,
+      type: p.type,
+      costPrice: p.costPrice,
+    }));
   } catch (err) {
     unstable_rethrow(err);
     return [];
@@ -239,6 +265,8 @@ function parseLines(fd: FormData): Line[] {
 }
 
 export async function postStockAdjustment(_p: FormState, fd: FormData): Promise<FormState> {
+  const missing = requireChoices(fd, { warehouseId: "Choose a warehouse." });
+  if (missing) return missing;
   const lines = parseLines(fd).filter((l) => l.productId);
   if (!lines.length) return { message: "Add at least one product." };
   const isOpening = bool(fd, "isOpeningStock");
@@ -263,6 +291,8 @@ export async function postStockAdjustment(_p: FormState, fd: FormData): Promise<
 }
 
 export async function postStockTransfer(_p: FormState, fd: FormData): Promise<FormState> {
+  const missing = requireChoices(fd, { fromWarehouseId: "Choose a warehouse.", toWarehouseId: "Choose a warehouse." });
+  if (missing) return missing;
   const lines = parseLines(fd).filter((l) => l.productId);
   if (!lines.length) return { message: "Add at least one product." };
   const body = {

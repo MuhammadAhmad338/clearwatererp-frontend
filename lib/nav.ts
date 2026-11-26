@@ -4,7 +4,21 @@ import { P } from "./permissions";
 export type NavItem = {
   href: string;
   label: string;
-  icon: "home" | "box" | "users" | "truck" | "userCog" | "shield" | "building" | "layers" | "history" | "tag" | "wallet";
+  icon:
+    | "home"
+    | "box"
+    | "users"
+    | "truck"
+    | "userCog"
+    | "shield"
+    | "building"
+    | "layers"
+    | "history"
+    | "tag"
+    | "wallet"
+    | "clipboard"
+    | "receipt"
+    | "undo";
   permission?: string;
 };
 
@@ -32,6 +46,9 @@ export const navSections: NavSection[] = [
   {
     title: "Purchasing",
     items: [
+      { href: "/purchases/orders", label: "Purchase orders", icon: "clipboard", permission: P.PurchasesView },
+      { href: "/purchases/bills", label: "Bills", icon: "receipt", permission: P.PurchasesView },
+      { href: "/purchases/returns", label: "Purchase returns", icon: "undo", permission: P.PurchasesView },
       { href: "/suppliers", label: "Suppliers", icon: "truck", permission: P.SuppliersView },
       { href: "/suppliers/payments", label: "Supplier payments", icon: "wallet", permission: P.SuppliersView },
     ],

@@ -1,9 +1,9 @@
+import "./globals.css";
 import type { Metadata } from "next";
-import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/layout/toaster";
 import { StoreProvider } from "@/lib/store/store-provider";
-import "./globals.css";
 
 // Self-hosted (latin subset, variable weight 100–1000). next/font/google has no fallback
 // metrics for Google Sans Flex yet and warns on every compile; with a local file Next
