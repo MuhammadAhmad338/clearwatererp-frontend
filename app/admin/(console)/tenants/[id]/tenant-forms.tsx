@@ -31,7 +31,7 @@ export function SubscriptionForm({
           defaultValue={plan}
           options={PLANS.map((p) => ({ value: p, label: p }))}
           errors={state?.fieldErrors?.plan}
-          hint="Starter: 3 users · Plus: 10 · Pro: unlimited"
+          hint="Starter: 1 user, 1 warehouse · Plus & Pro: unlimited"
         />
         <PaidUntilField defaultValue={paidUntil} current={paidUntil} errors={state?.fieldErrors?.paidUntil} />
       </div>

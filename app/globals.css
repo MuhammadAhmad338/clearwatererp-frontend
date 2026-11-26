@@ -23,3 +23,16 @@
 body {
   @apply bg-slate-50 text-slate-900;
 }
+
+/* Printed documents (/print/...): A4 with small margins, white background, keep colours. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: white;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -64,7 +64,7 @@ export function CreateTenantForm() {
             defaultValue={v?.plan ?? "Starter"}
             options={PLANS.map((p) => ({ value: p, label: p }))}
             errors={errors?.plan}
-            hint="Starter: 3 users · Plus: 10 · Pro: unlimited"
+            hint="Starter: 1 user, 1 warehouse · Plus & Pro: unlimited"
           />
           <PaidUntilField defaultValue={v?.paidUntil} errors={errors?.paidUntil} />
         </div>

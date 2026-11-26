@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppFrame } from "@/components/layout/app-frame";
+import { SessionSync } from "@/components/layout/session-sync";
 import { SidebarNav, SidebarNavSkeleton } from "@/components/layout/sidebar-nav";
 import { SubscriptionBanner } from "@/components/layout/subscription-banner";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -37,8 +38,13 @@ async function PermittedNav() {
 }
 
 async function CurrentUserMenu() {
-  const { fullName, email, role, companyName } = await getAppUser();
-  return <UserMenu fullName={fullName} email={email} role={role} companyName={companyName} />;
+  const user = await getAppUser();
+  return (
+    <>
+      <SessionSync user={user} />
+      <UserMenu fullName={user.fullName} email={user.email} role={user.role} companyName={user.companyName} />
+    </>
+  );
 }
 
 async function CurrentSubscriptionBanner() {

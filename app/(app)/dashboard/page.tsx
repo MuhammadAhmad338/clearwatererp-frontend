@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BuildingIcon, KeyIcon, LockIcon, UserCogIcon } from "@/components/icons";
 import { getAppUser, getSubscription } from "@/lib/auth";
@@ -114,9 +115,9 @@ async function Dashboard() {
               <li key={m.href} className="flex items-center justify-between bg-white px-5 py-4">
                 <span className={`text-sm font-medium ${m.allowed ? "text-slate-900" : "text-slate-400"}`}>{m.label}</span>
                 {m.allowed ? (
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                    {m.soon ? "Access · coming soon" : "Access"}
-                  </span>
+                  <Link href={m.href} className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+                    Open →
+                  </Link>
                 ) : (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">No access</span>
                 )}

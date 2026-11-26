@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { apiFetch, ApiError } from "./api";
+import { erpFetch } from "./erp";
 import { getSessionToken } from "./session";
 import type { Me, PublicConfig, Subscription } from "./types";
 
@@ -29,11 +30,9 @@ export async function getAppUser(): Promise<Me> {
   return user;
 }
 
-export const getSubscription = cache(async (): Promise<Subscription> => {
-  const token = await getSessionToken();
-  if (!token) redirect("/login");
-  return apiFetch<Subscription>("/api/tenant/subscription", { token });
-});
+// erpFetch handles a rejected token (→ /logout) like getCurrentUser, so pages that load both
+// in parallel redirect instead of showing an error when the company is switched off.
+export const getSubscription = cache((): Promise<Subscription> => erpFetch<Subscription>("/api/tenant/subscription"));
 
 /** Public settings: whether self sign-up is on and how to reach support. Read per request. */
 export const getPublicConfig = cache(async (): Promise<PublicConfig> => {

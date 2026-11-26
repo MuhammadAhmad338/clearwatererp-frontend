@@ -1,0 +1,88 @@
+import type { Me } from "./types";
+
+/** Permission keys from the API (Authorization/Permissions.cs). */
+export const P = {
+  TenantManage: "tenant.manage",
+  UsersView: "users.view",
+  UsersManage: "users.manage",
+  RolesView: "roles.view",
+  RolesManage: "roles.manage",
+  InventoryView: "inventory.view",
+  InventoryManage: "inventory.manage",
+  StockAdjust: "stock.adjust",
+  StockTransfer: "stock.transfer",
+  CustomersView: "customers.view",
+  CustomersManage: "customers.manage",
+  CustomersPayments: "customers.payments",
+  SuppliersView: "suppliers.view",
+  SuppliersManage: "suppliers.manage",
+  SuppliersPayments: "suppliers.payments",
+  PurchasesView: "purchases.view",
+  PurchasesManage: "purchases.manage",
+  PurchasesPost: "purchases.post",
+} as const;
+
+/** Readable labels for the role editor, grouped by module. */
+export const PERMISSION_GROUPS: { module: string; items: { key: string; label: string; hint?: string }[] }[] = [
+  { module: "Company", items: [{ key: P.TenantManage, label: "Manage company settings", hint: "Rename the company" }] },
+  {
+    module: "Users & roles",
+    items: [
+      { key: P.UsersView, label: "View users" },
+      { key: P.UsersManage, label: "Manage users", hint: "Invite, edit, disable" },
+      { key: P.RolesView, label: "View roles" },
+      { key: P.RolesManage, label: "Manage roles" },
+    ],
+  },
+  {
+    module: "Inventory",
+    items: [
+      { key: P.InventoryView, label: "View inventory", hint: "Products, stock levels, history" },
+      { key: P.InventoryManage, label: "Manage catalog", hint: "Products, categories, units, warehouses" },
+      { key: P.StockAdjust, label: "Adjust stock", hint: "Opening stock, counts, damage" },
+      { key: P.StockTransfer, label: "Transfer stock", hint: "Between warehouses" },
+    ],
+  },
+  {
+    module: "Customers",
+    items: [
+      { key: P.CustomersView, label: "View customers" },
+      { key: P.CustomersManage, label: "Manage customers" },
+      { key: P.CustomersPayments, label: "Receive payments & adjust balances" },
+    ],
+  },
+  {
+    module: "Suppliers",
+    items: [
+      { key: P.SuppliersView, label: "View suppliers" },
+      { key: P.SuppliersManage, label: "Manage suppliers" },
+      { key: P.SuppliersPayments, label: "Pay suppliers & adjust balances" },
+    ],
+  },
+  {
+    module: "Purchasing",
+    items: [
+      { key: P.PurchasesView, label: "View purchases", hint: "Orders, bills, returns" },
+      { key: P.PurchasesManage, label: "Manage purchases", hint: "Create orders and draft bills" },
+      { key: P.PurchasesPost, label: "Post purchases", hint: "Post or void bills (stock and balances change), returns" },
+    ],
+  },
+];
+
+export function can(user: Me, permission: string) {
+  return user.permissions.includes(permission);
+}
+
+/** Expired subscriptions are read-only: the API rejects every write with 402. */
+export function isReadOnly(user: Me) {
+  return user.subscriptionStatus === "Expired";
+}
+
+export const READ_ONLY_REASON = "Your subscription has expired, so changes are disabled until it's renewed.";
+
+/** Whether a write button should be enabled, and why not. */
+export function writeAccess(user: Me, permission: string): { allowed: boolean; reason?: string } {
+  if (!can(user, permission)) return { allowed: false, reason: "Your role doesn't allow this." };
+  if (isReadOnly(user)) return { allowed: false, reason: READ_ONLY_REASON };
+  return { allowed: true };
+}
