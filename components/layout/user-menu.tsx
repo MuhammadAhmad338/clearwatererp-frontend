@@ -5,12 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import { logout } from "@/app/actions/auth";
 import { ChevronDownIcon, KeyIcon, LogoutIcon } from "@/components/icons";
 import { initials } from "@/lib/format";
+import { useAppDispatch } from "@/lib/store/hooks";
+import { sessionCleared } from "@/lib/store/slices/session";
 
 type Props = { fullName: string; email: string; role: string; companyName: string };
 
 export function UserMenu({ fullName, email, role, companyName }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const dispatch = useAppDispatch();
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +62,8 @@ export function UserMenu({ fullName, email, role, companyName }: Props) {
               <KeyIcon className="size-4 text-slate-400" />
               Account & password
             </Link>
-            <form action={logout}>
+            {/* Clearing the store also removes this user's saved drafts from the browser. */}
+            <form action={logout} onSubmit={() => dispatch(sessionCleared())}>
               <button
                 type="submit"
                 role="menuitem"

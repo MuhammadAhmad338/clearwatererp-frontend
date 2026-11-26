@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { Toaster } from "@/components/layout/toaster";
+import { StoreProvider } from "@/lib/store/store-provider";
 import "./globals.css";
 
 // Self-hosted (latin subset, variable weight 100–1000). next/font/google has no fallback
@@ -11,7 +13,7 @@ const googleSansFlex = localFont({
   weight: "100 1000",
   style: "normal",
   display: "swap",
-  variable: "--font-google-sans-flex",
+  variable: "--font-google-sans-flex"
 });
 
 const geistMono = Geist_Mono({
@@ -27,7 +29,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${googleSansFlex.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        <StoreProvider>
+          {children}
+          <Toaster />
+        </StoreProvider>
+      </body>
     </html>
   );
 }

@@ -58,3 +58,22 @@ export function supportContact(config: PublicConfig): { href: string; label: str
   if (config.supportEmail) return { href: `mailto:${config.supportEmail}`, label: config.supportEmail };
   return null;
 }
+
+const moneyFmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qtyFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+
+/** 1234.5 -> "1,234.50" (no currency symbol: the API doesn't define one yet). */
+export function formatMoney(value: number | null | undefined) {
+  return value === null || value === undefined ? "—" : moneyFmt.format(value);
+}
+
+/** 12.5 -> "12.5", 1000 -> "1,000" (up to 3 decimals, like the API). */
+export function formatQty(value: number) {
+  return qtyFmt.format(value);
+}
+
+/** "AdjustmentIn" -> "Adjustment in", "BankTransfer" -> "Bank transfer" */
+export function humanize(value: string) {
+  const words = value.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

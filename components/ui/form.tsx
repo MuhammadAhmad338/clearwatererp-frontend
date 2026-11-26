@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { createContext, use, useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { AlertIcon, CheckCircleIcon, EyeIcon, EyeOffIcon } from "@/components/icons";
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -12,13 +12,23 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   aside?: ReactNode;
 };
 
+/** Field errors of the surrounding <ActionForm>, so fields can show their own errors. */
+export const FormErrorsContext = createContext<Record<string, string[]> | undefined>(undefined);
+
+/** Explicit `errors` win; otherwise errors for `name` from the surrounding form. */
+function useFieldErrors(name: string, explicit?: string[]) {
+  const ctx = use(FormErrorsContext);
+  return explicit ?? ctx?.[name];
+}
+
 const inputBase =
   "block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:ring-4 disabled:cursor-not-allowed disabled:bg-slate-50";
 const inputOk = "border-slate-300 focus:border-brand-500 focus:ring-brand-500/15";
 const inputErr = "border-red-400 focus:border-red-500 focus:ring-red-500/15";
 
-export function Field({ label, name, errors, hint, aside, type = "text", className, ...props }: FieldProps) {
+export function Field({ label, name, errors: explicitErrors, hint, aside, type = "text", className, ...props }: FieldProps) {
   const id = useId();
+  const errors = useFieldErrors(name, explicitErrors);
   const [reveal, setReveal] = useState(false);
   const isPassword = type === "password";
   const hasError = !!errors?.length;
@@ -129,10 +139,26 @@ type SelectFieldProps = {
   errors?: string[];
   hint?: ReactNode;
   className?: string;
+  required?: boolean;
+  disabled?: boolean;
+  /** Adds an empty first option with this text (e.g. "No category"). */
+  placeholder?: string;
 };
 
-export function SelectField({ label, name, options, defaultValue, errors, hint, className }: SelectFieldProps) {
+export function SelectField({
+  label,
+  name,
+  options,
+  defaultValue,
+  errors: explicitErrors,
+  hint,
+  className,
+  required,
+  disabled,
+  placeholder,
+}: SelectFieldProps) {
   const id = useId();
+  const errors = useFieldErrors(name, explicitErrors);
   const hasError = !!errors?.length;
   return (
     <div className={className}>
@@ -143,9 +169,12 @@ export function SelectField({ label, name, options, defaultValue, errors, hint, 
         id={id}
         name={name}
         defaultValue={defaultValue}
+        required={required}
+        disabled={disabled}
         aria-invalid={hasError || undefined}
         className={`${inputBase} ${hasError ? inputErr : inputOk} pr-8`}
       >
+        {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -172,8 +201,9 @@ type TextareaFieldProps = {
   className?: string;
 };
 
-export function TextareaField({ label, name, errors, className, rows = 3, ...props }: TextareaFieldProps) {
+export function TextareaField({ label, name, errors: explicitErrors, className, rows = 3, ...props }: TextareaFieldProps) {
   const id = useId();
+  const errors = useFieldErrors(name, explicitErrors);
   const hasError = !!errors?.length;
   return (
     <div className={className}>
@@ -200,5 +230,41 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
     >
       {copied ? "Copied ✓" : label}
     </button>
+  );
+}
+
+export function CheckboxField({
+  label,
+  name,
+  defaultChecked,
+  hint,
+  disabled,
+}: {
+  label: string;
+  name: string;
+  defaultChecked?: boolean;
+  hint?: ReactNode;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const errors = useFieldErrors(name);
+  return (
+    <div>
+      <div className="flex items-start gap-2.5">
+        <input
+          id={id}
+          name={name}
+          type="checkbox"
+          defaultChecked={defaultChecked}
+          disabled={disabled}
+          className="mt-0.5 size-4 rounded border-slate-300 text-brand-600 accent-brand-600 focus:ring-brand-500"
+        />
+        <label htmlFor={id} className="text-sm">
+          <span className="font-medium text-slate-700">{label}</span>
+          {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+        </label>
+      </div>
+      {errors?.length ? <p className="mt-1 text-xs text-red-600">{errors.join(" ")}</p> : null}
+    </div>
   );
 }
