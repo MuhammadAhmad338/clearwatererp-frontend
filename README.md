@@ -14,6 +14,8 @@ Start the API first (`dotnet run` in `ClearwaterERP.Api`), then open http://loca
 
 ## How auth works
 
+- API calls use **axios** (`lib/api.ts`): one server-side instance with the base URL from `API_URL` and a 15 s
+  timeout. `apiFetch()` wraps it and turns errors into `ApiError` (message, field errors, `code`).
 - The browser never talks to the API directly. Server Actions (`app/actions/auth.ts`) and Server Components call it
   from the Next.js server, so the API needs no CORS setup.
 - The JWT from `/api/auth/login` / `/api/auth/register` is stored in an **httpOnly** cookie (`cw_session`) that expires

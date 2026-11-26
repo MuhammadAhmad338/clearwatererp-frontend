@@ -1,5 +1,4 @@
-"use client";
-
+"use client"
 import { useActionState, useState } from "react";
 import { changePassword } from "@/app/actions/auth";
 import { Alert, Field, PasswordChecklist, SubmitButton } from "@/components/ui/form";
