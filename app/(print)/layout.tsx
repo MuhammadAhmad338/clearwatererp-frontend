@@ -6,3 +6,4 @@ export const metadata: Metadata = { robots: { index: false } };
 export default function PrintLayout({ children }: LayoutProps<"/">) {
   return <div className="min-h-screen bg-slate-200/70 py-6 print:bg-white print:py-0">{children}</div>;
 }
+ 

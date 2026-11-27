@@ -37,7 +37,7 @@ export function BarcodeLookup() {
         <input
           ref={inputRef}
           name="code"
-          placeholder="Scan barcode or SKU"
+          placeholder="Scan barcode, or type SKU / name"
           autoComplete="off"
           aria-label="Barcode or SKU"
           aria-invalid={error ? true : undefined}

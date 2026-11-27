@@ -224,7 +224,8 @@ export async function findProductByCode(_p: FormState, fd: FormData): Promise<Fo
     product = await erpFetch<ProductDto>(`/api/products/by-code/${encodeURIComponent(code)}`);
   } catch (err) {
     unstable_rethrow(err);
-    if (err instanceof ApiError && err.status === 404) return { fieldErrors: { code: [`No product with barcode or SKU "${code}".`] } };
+    // Not an exact barcode/SKU (e.g. part of a name like "bat"): show normal search results instead.
+    if (err instanceof ApiError && err.status === 404) redirect(`/products?search=${encodeURIComponent(code)}`);
     return { message: err instanceof ApiError ? err.message : "Lookup failed." };
   }
   redirect(`/products/${product.id}`);
