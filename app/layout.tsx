@@ -18,12 +18,12 @@ const googleSansFlex = localFont({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  subsets: ["latin"]
 });
 
 export const metadata: Metadata = {
   title: { default: "ClearwaterERP", template: "%s · ClearwaterERP" },
-  description: "Inventory, customers, suppliers and finance for growing companies.",
+  description: "Inventory, customers, suppliers and finance for growing companies."
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
