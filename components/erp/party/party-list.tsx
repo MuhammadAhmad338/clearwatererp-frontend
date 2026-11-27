@@ -18,7 +18,7 @@ import {
 import { getAppUser } from "@/lib/auth";
 import { erpFetch, qs } from "@/lib/erp";
 import { formatMoney } from "@/lib/format";
-import { describeBalance, type PartyConfig } from "@/lib/party";
+import { describeBalance, signedBalance, type PartyConfig } from "@/lib/party";
 import { can, writeAccess } from "@/lib/permissions";
 import { hrefWith, oneOf, pageParam, param, type SearchParams } from "@/lib/search-params";
 import type { PagedResult, PartyDto } from "@/lib/types";
@@ -107,7 +107,7 @@ export async function PartyList({ cfg, searchParams }: { cfg: PartyConfig; searc
                   </Td>
                   <Td align="right">
                     <p className={`font-semibold ${p.balance > 0 ? "text-slate-900" : p.balance < 0 ? "text-emerald-700" : "text-slate-400"}`}>
-                      {formatMoney(Math.abs(p.balance))}
+                      {signedBalance(p.balance, formatMoney)}
                     </p>
                     <p className="text-xs text-slate-500">{describeBalance(cfg, p.balance)}</p>
                   </Td>

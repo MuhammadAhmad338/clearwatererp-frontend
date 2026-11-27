@@ -13,6 +13,7 @@ export const PARTY = {
     manage: P.CustomersManage,
     payments: P.CustomersPayments,
     balanceLabel: "Receivable",
+    advanceLabel: "Advance received",
     owesText: "owes you",
     advanceText: "paid in advance",
     paymentAction: "Receive payment",
@@ -30,6 +31,7 @@ export const PARTY = {
     manage: P.SuppliersManage,
     payments: P.SuppliersPayments,
     balanceLabel: "Payable",
+    advanceLabel: "Advance paid",
     owesText: "you owe",
     advanceText: "advance paid to them",
     paymentAction: "Pay supplier",
@@ -45,4 +47,14 @@ export type PartyConfig = (typeof PARTY)[PartyKind];
 export function describeBalance(cfg: PartyConfig, balance: number) {
   if (balance === 0) return "Settled";
   return balance > 0 ? cfg.owesText : cfg.advanceText;
+}
+
+/** Heading for the balance: "Payable" normally, "Advance paid" when the balance is negative. */
+export function balanceHeading(cfg: PartyConfig, balance: number) {
+  return balance < 0 ? cfg.advanceLabel : cfg.balanceLabel;
+}
+
+/** Balance with its sign kept, so an advance reads "-30,000.00" and never looks like money owed. */
+export function signedBalance(balance: number, format: (n: number) => string) {
+  return balance < 0 ? `-${format(-balance)}` : format(balance);
 }

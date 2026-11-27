@@ -244,6 +244,7 @@ export async function searchProductOptions(search: string, includeServices = fal
       onHand: p.onHand,
       type: p.type,
       costPrice: p.costPrice,
+      salePrice: p.salePrice,
     }));
   } catch (err) {
     unstable_rethrow(err);

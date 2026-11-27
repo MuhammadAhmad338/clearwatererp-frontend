@@ -1,4 +1,5 @@
 import { P } from "./permissions";
+import type { PlanFeature } from "./types";
 
 // Sidebar modules. `permission` hides an item from users who lack it.
 export type NavItem = {
@@ -18,8 +19,13 @@ export type NavItem = {
     | "wallet"
     | "clipboard"
     | "receipt"
-    | "undo";
+    | "undo"
+    | "factory"
+    | "list"
+    | "chart";
   permission?: string;
+  /** Plan-only module: hidden unless the company's plan includes it. */
+  feature?: PlanFeature;
 };
 
 export type NavSection = { title?: string; items: NavItem[] };
@@ -39,8 +45,20 @@ export const navSections: NavSection[] = [
   {
     title: "Sales",
     items: [
+      { href: "/sales/orders", label: "Sales orders", icon: "clipboard", permission: P.SalesView },
+      { href: "/sales/challans", label: "Delivery challans", icon: "truck", permission: P.SalesView },
+      { href: "/sales/invoices", label: "Invoices", icon: "receipt", permission: P.SalesView },
+      { href: "/sales/returns", label: "Sales returns", icon: "undo", permission: P.SalesView },
       { href: "/customers", label: "Customers", icon: "users", permission: P.CustomersView },
       { href: "/customers/payments", label: "Receipts", icon: "wallet", permission: P.CustomersView },
+    ],
+  },
+  {
+    title: "Manufacturing",
+    items: [
+      { href: "/manufacturing/orders", label: "Production orders", icon: "factory", permission: P.ManufacturingView, feature: "Manufacturing" },
+      { href: "/manufacturing/boms", label: "Bills of materials", icon: "list", permission: P.ManufacturingView, feature: "Manufacturing" },
+      { href: "/manufacturing/wastage", label: "Wastage report", icon: "chart", permission: P.ManufacturingView, feature: "Manufacturing" },
     ],
   },
   {
@@ -63,9 +81,14 @@ export const navSections: NavSection[] = [
   },
 ];
 
-export function visibleSections(permissions: string[]): NavSection[] {
+export function visibleSections(permissions: string[], features: string[] = []): NavSection[] {
   return navSections
-    .map((s) => ({ ...s, items: s.items.filter((i) => !i.permission || permissions.includes(i.permission)) }))
+    .map((s) => ({
+      ...s,
+      items: s.items.filter(
+        (i) => (!i.permission || permissions.includes(i.permission)) && (!i.feature || features.includes(i.feature)),
+      ),
+    }))
     .filter((s) => s.items.length > 0);
 }
 

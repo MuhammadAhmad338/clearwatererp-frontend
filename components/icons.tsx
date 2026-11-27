@@ -100,3 +100,12 @@ export const UndoIcon = (p: IconProps) => (
 export const PrinterIcon = (p: IconProps) => (
   <Icon {...p}><path d="M7 9V3h10v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></Icon>
 );
+export const FactoryIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M3 21V10l6 4v-4l6 4V5h3l1 16Z" /><path d="M3 21h18" /><path d="M7 17h2M12 17h2" /></Icon>
+);
+export const ListIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></Icon>
+);
+export const ChartIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M4 20V4" /><path d="M4 20h16" /><path d="M8 16v-4M12 16V8M16 16v-6" /></Icon>
+);
