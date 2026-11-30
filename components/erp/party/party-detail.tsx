@@ -8,7 +8,7 @@ import { getAppUser } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { erpFetch, erpGetOr404, qs } from "@/lib/erp";
 import { formatDate, formatMoney, humanize } from "@/lib/format";
-import { describeBalance, type PartyConfig } from "@/lib/party";
+import { balanceHeading, describeBalance, signedBalance, type PartyConfig } from "@/lib/party";
 import { can, P, writeAccess } from "@/lib/permissions";
 import { dateParam, hrefWith, pageParam, type SearchParams } from "@/lib/search-params";
 import { PAYMENT_METHODS, type PagedResult, type PartyDto, type PaymentDto, type StatementDto } from "@/lib/types";
@@ -69,7 +69,7 @@ export async function PartyDetail({
             <FormDialog
               trigger={cfg.paymentAction}
               title={`${cfg.paymentAction}: ${party.name}`}
-              description={`Current balance: ${formatMoney(Math.abs(party.balance))} ${describeBalance(cfg, party.balance)}.`}
+              description={`Current balance: ${signedBalance(party.balance, formatMoney)} (${describeBalance(cfg, party.balance)}).`}
               action={recordPayment}
               submitLabel="Record payment"
               disabled={!pay.allowed}
@@ -146,8 +146,8 @@ export async function PartyDetail({
 
       <dl className="grid gap-4 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:col-span-2">
-          <dt className="text-sm text-slate-500">{cfg.balanceLabel}</dt>
-          <dd className={`mt-1.5 text-2xl font-semibold ${party.balance < 0 ? "text-emerald-700" : ""}`}>{formatMoney(Math.abs(party.balance))}</dd>
+          <dt className="text-sm text-slate-500">{balanceHeading(cfg, party.balance)}</dt>
+          <dd className={`mt-1.5 text-2xl font-semibold ${party.balance < 0 ? "text-emerald-700" : ""}`}>{signedBalance(party.balance, formatMoney)}</dd>
           <dd className="text-xs text-slate-500">{describeBalance(cfg, party.balance)}</dd>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">

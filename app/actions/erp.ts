@@ -11,6 +11,7 @@ import type {
   PartyDto,
   PartyKind,
   ProductDto,
+  ProductKind,
   ProductOption,
   RoleDto,
   StockDocumentResult,
@@ -192,6 +193,7 @@ export async function saveProduct(_p: FormState, fd: FormData): Promise<FormStat
     name: req(fd, "name"),
     description: text(fd, "description"),
     type: req(fd, "type") || "Stock",
+    kind: text(fd, "kind"),
     categoryId: text(fd, "categoryId"),
     unitId: req(fd, "unitId"),
     costPrice: num(fd, "costPrice") ?? 0,
@@ -224,26 +226,42 @@ export async function findProductByCode(_p: FormState, fd: FormData): Promise<Fo
     product = await erpFetch<ProductDto>(`/api/products/by-code/${encodeURIComponent(code)}`);
   } catch (err) {
     unstable_rethrow(err);
-    if (err instanceof ApiError && err.status === 404) return { fieldErrors: { code: [`No product with barcode or SKU "${code}".`] } };
+    // Not an exact barcode/SKU (e.g. part of a name like "bat"): show normal search results instead.
+    if (err instanceof ApiError && err.status === 404) redirect(`/products?search=${encodeURIComponent(code)}`);
     return { message: err instanceof ApiError ? err.message : "Lookup failed." };
   }
   redirect(`/products/${product.id}`);
 }
 
-/** Product search for pickers: stock items only (stock forms), or services too (purchase lines, e.g. freight). */
-export async function searchProductOptions(search: string, includeServices = false): Promise<ProductOption[]> {
+/**
+ * Product search for pickers: stock items only (stock forms), or services too (purchase lines, e.g. freight).
+ * `kinds` narrows to those kinds (services are then left out, as the API does).
+ */
+export async function searchProductOptions(search: string, includeServices = false, kinds: ProductKind[] = []): Promise<ProductOption[]> {
   try {
-    const res = await erpFetch<PagedResult<ProductDto>>(
-      `/api/products${qs({ search: search.trim(), pageSize: 20, type: includeServices ? undefined : "Stock" })}`,
-    );
-    return res.items.map((p) => ({
+    const term = search.trim();
+    const items =
+      kinds.length && includeServices
+        ? // A kind filter drops services, but sales and purchase lines still need them (delivery, freight).
+          await Promise.all([
+            erpFetch<PagedResult<ProductDto>>(`/api/products${qs({ search: term, pageSize: 20, kind: kinds })}`),
+            erpFetch<PagedResult<ProductDto>>(`/api/products${qs({ search: term, pageSize: 5, type: "Service" })}`),
+          ]).then(([goods, services]) => [...goods.items, ...services.items])
+        : (
+            await erpFetch<PagedResult<ProductDto>>(
+              `/api/products${qs({ search: term, pageSize: 20, type: includeServices ? undefined : "Stock", kind: kinds })}`,
+            )
+          ).items;
+    return items.map((p) => ({
       id: p.id,
       sku: p.sku,
       name: p.name,
       unitSymbol: p.unitSymbol,
       onHand: p.onHand,
       type: p.type,
+      kind: p.kind,
       costPrice: p.costPrice,
+      salePrice: p.salePrice,
     }));
   } catch (err) {
     unstable_rethrow(err);

@@ -1,4 +1,4 @@
-import type { Me } from "./types";
+import type { Me, PlanFeature } from "./types";
 
 /** Permission keys from the API (Authorization/Permissions.cs). */
 export const P = {
@@ -20,6 +20,17 @@ export const P = {
   PurchasesView: "purchases.view",
   PurchasesManage: "purchases.manage",
   PurchasesPost: "purchases.post",
+  SalesView: "sales.view",
+  SalesManage: "sales.manage",
+  SalesDispatch: "sales.dispatch",
+  SalesPost: "sales.post",
+  ManufacturingView: "manufacturing.view",
+  ManufacturingManage: "manufacturing.manage",
+  ManufacturingProduce: "manufacturing.produce",
+  ChequesView: "cheques.view",
+  ChequesManage: "cheques.manage",
+  PayrollView: "payroll.view",
+  PayrollManage: "payroll.manage",
 } as const;
 
 /** Readable labels for the role editor, grouped by module. */
@@ -67,7 +78,42 @@ export const PERMISSION_GROUPS: { module: string; items: { key: string; label: s
       { key: P.PurchasesPost, label: "Post purchases", hint: "Post or void bills (stock and balances change), returns" },
     ],
   },
+  {
+    module: "Sales",
+    items: [
+      { key: P.SalesView, label: "View sales", hint: "Orders, challans, invoices, returns" },
+      { key: P.SalesManage, label: "Manage sales", hint: "Create orders and draft challans and invoices" },
+      { key: P.SalesDispatch, label: "Dispatch goods", hint: "Post or void delivery challans / gate passes (stock goes out). For storekeepers" },
+      { key: P.SalesPost, label: "Post sales", hint: "Post or void invoices (customer balances change), returns" },
+    ],
+  },
+  {
+    module: "Manufacturing (Pro plan)",
+    items: [
+      { key: P.ManufacturingView, label: "View manufacturing", hint: "BOMs, production orders, wastage report" },
+      { key: P.ManufacturingManage, label: "Plan production", hint: "Create BOMs and production orders; release or cancel them" },
+      { key: P.ManufacturingProduce, label: "Run production", hint: "Issue and return material, receive finished goods, complete orders" },
+    ],
+  },
+  {
+    module: "Cheques (Pro plan)",
+    items: [
+      { key: P.ChequesView, label: "View cheques", hint: "Cheque register, post-dated and overdue cheques" },
+      { key: P.ChequesManage, label: "Manage cheques", hint: "Record, deposit, clear, bounce or cancel cheques (clearing changes balances)" },
+    ],
+  },
+  {
+    module: "Payroll (Pro plan)",
+    items: [
+      { key: P.PayrollView, label: "View payroll", hint: "Employees, salaries, pay runs, loans and advances" },
+      { key: P.PayrollManage, label: "Manage payroll", hint: "Add employees, give advances, prepare, finalise and pay salaries" },
+    ],
+  },
 ];
+
+export function hasFeature(user: Me, feature: PlanFeature) {
+  return (user.features ?? []).includes(feature);
+}
 
 export function can(user: Me, permission: string) {
   return user.permissions.includes(permission);

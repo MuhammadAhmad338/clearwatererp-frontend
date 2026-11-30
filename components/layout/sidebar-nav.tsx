@@ -5,7 +5,13 @@ import { usePathname } from "next/navigation";
 import {
   BoxIcon,
   BuildingIcon,
+  ChartIcon,
+  ChequeIcon,
+  IdCardIcon,
+  RawMaterialIcon,
   ClipboardIcon,
+  FactoryIcon,
+  ListIcon,
   ReceiptIcon,
   UndoIcon,
   HistoryIcon,
@@ -35,11 +41,17 @@ const icons: Record<NavItem["icon"], typeof HomeIcon> = {
   clipboard: ClipboardIcon,
   receipt: ReceiptIcon,
   undo: UndoIcon,
+  factory: FactoryIcon,
+  list: ListIcon,
+  chart: ChartIcon,
+  cheque: ChequeIcon,
+  idCard: IdCardIcon,
+  raw: RawMaterialIcon,
 };
 
-export function SidebarNav({ permissions }: { permissions: string[] }) {
+export function SidebarNav({ permissions, features }: { permissions: string[]; features: string[] }) {
   const pathname = usePathname();
-  const sections = visibleSections(permissions);
+  const sections = visibleSections(permissions, features);
   const current = activeHref(pathname, sections);
 
   return (

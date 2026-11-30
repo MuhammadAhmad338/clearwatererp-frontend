@@ -37,7 +37,12 @@ async function Dashboard() {
   const modules = navSections
     .flatMap((s) => s.items)
     .filter((i) => i.permission)
-    .map((i) => ({ ...i, allowed: user.permissions.includes(i.permission!) }));
+    .map((i) => ({
+      ...i,
+      allowed: user.permissions.includes(i.permission!),
+      // Plan-only modules (e.g. Manufacturing on Pro) the company hasn't bought.
+      inPlan: !i.feature || (user.features ?? []).includes(i.feature),
+    }));
 
   // Group permissions by module: { Inventory: ["View", "Manage"], ... }
   const grouped = user.permissions.reduce<Record<string, string[]>>((acc, p) => {
@@ -113,8 +118,10 @@ async function Dashboard() {
           <ul className="grid gap-px bg-slate-100 sm:grid-cols-2">
             {modules.map((m) => (
               <li key={m.href} className="flex items-center justify-between bg-white px-5 py-4">
-                <span className={`text-sm font-medium ${m.allowed ? "text-slate-900" : "text-slate-400"}`}>{m.label}</span>
-                {m.allowed ? (
+                <span className={`text-sm font-medium ${m.allowed && m.inPlan ? "text-slate-900" : "text-slate-400"}`}>{m.label}</span>
+                {!m.inPlan ? (
+                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">Pro plan</span>
+                ) : m.allowed ? (
                   <Link href={m.href} className="text-sm font-semibold text-brand-600 hover:text-brand-700">
                     Open →
                   </Link>

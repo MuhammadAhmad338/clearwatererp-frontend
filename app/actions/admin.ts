@@ -4,7 +4,13 @@ import { refresh } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api";
 import { adminFetch, clearAdminSession, setAdminSession } from "@/lib/admin";
-import { PLANS, type AdminAuthResponse, type AdminTenant, type FormState, type Plan } from "@/lib/types";
+import {
+  PLANS,
+  type AdminAuthResponse,
+  type AdminTenant,
+  type FormState,
+  type Plan,
+} from "@/lib/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,7 +27,8 @@ function isPlan(v: string): v is Plan {
 function toFormState(err: unknown, values?: Record<string, string>): FormState {
   // redirect() from adminFetch (session expired) must propagate, not become an error message.
   unstable_rethrow(err);
-  if (err instanceof ApiError) return { message: err.message, fieldErrors: err.fieldErrors, values };
+  if (err instanceof ApiError)
+    return { message: err.message, fieldErrors: err.fieldErrors, values };
   console.error(err);
   return { message: "Something went wrong. Please try again.", values };
 }
@@ -32,7 +39,10 @@ function safeAdminNext(value: FormDataEntryValue | null) {
   return next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
 }
 
-export async function adminLogin(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function adminLogin(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const email = str(formData, "email");
   const password = formData.get("password")?.toString() ?? "";
   const values = { email };
@@ -47,7 +57,10 @@ export async function adminLogin(_prev: FormState, formData: FormData): Promise<
   }
 
   try {
-    const res = await apiFetch<AdminAuthResponse>("/api/admin/auth/login", { method: "POST", body: { email, password } });
+    const res = await apiFetch<AdminAuthResponse>("/api/admin/auth/login", {
+      method: "POST",
+      body: { email, password },
+    });
     await setAdminSession(res.accessToken, res.expiresAt, res.admin);
   } catch (err) {
     return toFormState(err, values);
@@ -60,7 +73,10 @@ export async function adminLogout() {
   redirect("/admin/login");
 }
 
-export async function createTenant(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function createTenant(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const values = {
     companyName: str(formData, "companyName"),
     ownerFullName: str(formData, "ownerFullName"),
@@ -72,35 +88,47 @@ export async function createTenant(_prev: FormState, formData: FormData): Promis
   };
 
   const fieldErrors: Record<string, string[]> = {};
-  if (!values.companyName) fieldErrors.companyName = ["Company name is required."];
-  if (!values.ownerFullName) fieldErrors.ownerFullName = ["Owner name is required."];
-  if (!EMAIL_RE.test(values.ownerEmail)) fieldErrors.ownerEmail = ["Enter a valid email address."];
+  if (!values.companyName)
+    fieldErrors.companyName = ["Company name is required."];
+  if (!values.ownerFullName)
+    fieldErrors.ownerFullName = ["Owner name is required."];
+  if (!EMAIL_RE.test(values.ownerEmail))
+    fieldErrors.ownerEmail = ["Enter a valid email address."];
   if (values.temporaryPassword) {
     const p = values.temporaryPassword;
-    if (p.length < 8 || p.length > 72 || !/[A-Za-z]/.test(p) || !/[0-9]/.test(p)) {
-      fieldErrors.temporaryPassword = ["Use 8–72 characters with a letter and a number, or leave blank to generate one."];
+    if (
+      p.length < 8 ||
+      p.length > 72 ||
+      !/[A-Za-z]/.test(p) ||
+      !/[0-9]/.test(p)
+    ) {
+      fieldErrors.temporaryPassword = [
+        "Use 8–72 characters with a letter and a number, or leave blank to generate one.",
+      ];
     }
   }
   if (!isPlan(values.plan)) fieldErrors.plan = ["Choose a plan."];
-  if (!DATE_RE.test(values.paidUntil)) fieldErrors.paidUntil = ["Choose the paid-until date."];
+  if (!DATE_RE.test(values.paidUntil))
+    fieldErrors.paidUntil = ["Choose the paid-until date."];
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
   try {
-    const res = await adminFetch<{ tenant: AdminTenant; ownerEmail: string; temporaryPassword: string }>(
-      "/api/admin/tenants",
-      {
-        method: "POST",
-        body: {
-          companyName: values.companyName,
-          ownerFullName: values.ownerFullName,
-          ownerEmail: values.ownerEmail,
-          temporaryPassword: values.temporaryPassword || null,
-          plan: values.plan,
-          paidUntil: values.paidUntil,
-          adminNotes: values.adminNotes || null,
-        },
+    const res = await adminFetch<{
+      tenant: AdminTenant;
+      ownerEmail: string;
+      temporaryPassword: string;
+    }>("/api/admin/tenants", {
+      method: "POST",
+      body: {
+        companyName: values.companyName,
+        ownerFullName: values.ownerFullName,
+        ownerEmail: values.ownerEmail,
+        temporaryPassword: values.temporaryPassword || null,
+        plan: values.plan,
+        paidUntil: values.paidUntil,
+        adminNotes: values.adminNotes || null,
       },
-    );
+    });
     return {
       success: true,
       credentials: {
@@ -118,7 +146,10 @@ export async function createTenant(_prev: FormState, formData: FormData): Promis
   }
 }
 
-export async function updateSubscription(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function updateSubscription(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const id = str(formData, "tenantId");
   const plan = str(formData, "plan");
   const paidUntil = str(formData, "paidUntil");
@@ -126,22 +157,32 @@ export async function updateSubscription(_prev: FormState, formData: FormData): 
 
   const fieldErrors: Record<string, string[]> = {};
   if (!isPlan(plan)) fieldErrors.plan = ["Choose a plan."];
-  if (!DATE_RE.test(paidUntil)) fieldErrors.paidUntil = ["Choose the paid-until date."];
+  if (!DATE_RE.test(paidUntil))
+    fieldErrors.paidUntil = ["Choose the paid-until date."];
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
   try {
-    await adminFetch<AdminTenant>(`/api/admin/tenants/${encodeURIComponent(id)}/subscription`, {
-      method: "PUT",
-      body: { plan, paidUntil, adminNotes: adminNotes || null },
-    });
+    await adminFetch<AdminTenant>(
+      `/api/admin/tenants/${encodeURIComponent(id)}/subscription`,
+      {
+        method: "PUT",
+        body: { plan, paidUntil, adminNotes: adminNotes || null },
+      },
+    );
   } catch (err) {
     return toFormState(err);
   }
   refresh();
-  return { success: true, message: "Subscription saved. It takes effect immediately." };
+  return {
+    success: true,
+    message: "Subscription saved. It takes effect immediately.",
+  };
 }
 
-export async function setTenantActive(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function setTenantActive(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const id = str(formData, "tenantId");
   const activate = formData.get("activate") === "true";
   try {
@@ -153,10 +194,16 @@ export async function setTenantActive(_prev: FormState, formData: FormData): Pro
     return toFormState(err);
   }
   refresh();
-  return { success: true, message: activate ? "Company switched back on." : "Company switched off." };
+  return {
+    success: true,
+    message: activate ? "Company switched back on." : "Company switched off.",
+  };
 }
 
-export async function resetUserPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function resetUserPassword(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const tenantId = str(formData, "tenantId");
   const userId = str(formData, "userId");
   try {

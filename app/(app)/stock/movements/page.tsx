@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/page";
 import { getAppUser } from "@/lib/auth";
 import { erpFetch, qs } from "@/lib/erp";
+import { KIND_GROUP_OPTIONS, KIND_GROUPS, type KindGroup } from "@/lib/product-kind";
+
 import { formatDateTime, formatMoney, formatQty, humanize } from "@/lib/format";
 import { can, P } from "@/lib/permissions";
 import { dateParam, hrefWith, oneOf, pageParam, param, type SearchParams } from "@/lib/search-params";
@@ -44,6 +46,7 @@ async function Movements({ searchParams }: { searchParams: Promise<SearchParams>
   const type = oneOf(sp, "type", STOCK_MOVEMENT_TYPES);
   const from = dateParam(sp, "from");
   const to = dateParam(sp, "to");
+  const group = oneOf(sp, "group", (Object.keys(KIND_GROUPS) as KindGroup[]));
   const page = pageParam(sp);
 
   const [data, warehouses, product] = await Promise.all([
@@ -53,6 +56,7 @@ async function Movements({ searchParams }: { searchParams: Promise<SearchParams>
         warehouseId,
         referenceId,
         type,
+        kind: group ? KIND_GROUPS[group] : [],
         from: from ? `${from}T00:00:00Z` : undefined,
         // "to" is a whole day: include everything until its end.
         to: to ? `${to}T23:59:59Z` : undefined,
@@ -83,6 +87,7 @@ async function Movements({ searchParams }: { searchParams: Promise<SearchParams>
             defaultValue={type}
             options={[{ value: "", label: "All types" }, ...STOCK_MOVEMENT_TYPES.map((t) => ({ value: t, label: humanize(t) }))]}
           />
+          <FilterSelect name="group" label="Items" defaultValue={group} options={KIND_GROUP_OPTIONS} />
           <FilterDate name="from" label="From" defaultValue={from} />
           <FilterDate name="to" label="To" defaultValue={to} />
         </FilterBar>
@@ -134,7 +139,10 @@ async function Movements({ searchParams }: { searchParams: Promise<SearchParams>
                     <Link href={`/products/${m.productId}`} className="font-medium text-slate-900 hover:text-brand-700">
                       {m.productName}
                     </Link>
-                    <p className="font-mono text-xs text-slate-500">{m.sku}</p>
+                    <p className="text-xs text-slate-500">
+                      <span className="font-mono">{m.sku}</span>
+                      {m.productKind === "RawMaterial" && " · Raw material"}
+                    </p>
                   </Td>
                   <Td>
                     <MovementTypeBadge type={m.type} />

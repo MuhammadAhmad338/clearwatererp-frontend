@@ -51,6 +51,11 @@ export function Field({ label, name, errors: explicitErrors, hint, aside, type =
           aria-describedby={describedBy}
           className={`${inputBase} ${hasError ? inputErr : inputOk} ${isPassword ? "pr-10" : ""}`}
           {...props}
+          onWheel={(ev) => {
+            // Browsers change a focused number box when the page is scrolled over it (45,000 → 44,999.89).
+            if (type === "number") ev.currentTarget.blur();
+            props.onWheel?.(ev);
+          }}
         />
         {isPassword && (
           <button

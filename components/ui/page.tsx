@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LockIcon } from "@/components/icons";
+import { LiveSearchInput } from "./live-search";
 
 export function PageHeader({
   title,
@@ -180,11 +181,12 @@ export function FilterBar({ action, children }: { action: string; children: Reac
 const filterInput =
   "block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15";
 
+/** Search box for list pages: results update as you type (Enter and Apply still work too). */
 export function FilterSearch({ name = "search", defaultValue, placeholder }: { name?: string; defaultValue?: string; placeholder: string }) {
   return (
     <label className="min-w-56 flex-1 sm:max-w-xs">
       <span className="sr-only">{placeholder}</span>
-      <input type="search" name={name} defaultValue={defaultValue} placeholder={placeholder} className={`${filterInput} w-full`} />
+      <LiveSearchInput name={name} defaultValue={defaultValue} placeholder={placeholder} className={`${filterInput} w-full`} />
     </label>
   );
 }

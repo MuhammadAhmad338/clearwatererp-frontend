@@ -34,7 +34,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
 async function PermittedNav() {
   const user = await getAppUser();
-  return <SidebarNav permissions={user.permissions} />;
+  return <SidebarNav permissions={user.permissions} features={user.features ?? []} />;
 }
 
 async function CurrentUserMenu() {

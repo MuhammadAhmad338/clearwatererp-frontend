@@ -11,6 +11,16 @@ const tones: Record<StockMovementType, "green" | "red" | "blue" | "amber" | "gra
   PurchaseReceipt: "green",
   PurchaseReturn: "amber",
   PurchaseVoid: "red",
+  Delivery: "amber",
+  DeliveryVoid: "red",
+  Sale: "amber",
+  SaleVoid: "red",
+  SalesReturn: "green",
+  ProductionIssue: "blue",
+  ProductionReturn: "blue",
+  ProductionConsumption: "amber",
+  ProductionOutput: "green",
+  ProductionWastage: "red",
 };
 
 export function MovementTypeBadge({ type }: { type: StockMovementType }) {

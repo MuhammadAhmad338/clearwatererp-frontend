@@ -6,22 +6,39 @@ import { Card, NoAccess, PageHeader, TableSkeleton } from "@/components/ui/page"
 import { getAppUser, getSubscription } from "@/lib/auth";
 import { erpFetch } from "@/lib/erp";
 import { can, P, writeAccess } from "@/lib/permissions";
-import type { CategoryDto, UnitDto } from "@/lib/types";
+import { oneOf } from "@/lib/search-params";
+import { PRODUCT_KINDS, type CategoryDto, type UnitDto } from "@/lib/types";
 
 export const metadata: Metadata = { title: "New product" };
 
-export default function NewProductPage() {
+export default function NewProductPage({ searchParams }: PageProps<"/products/new">) {
   return (
     <div className="max-w-4xl space-y-6">
-      <PageHeader title="New product" back={{ href: "/products", label: "Products" }} />
       <Suspense fallback={<Card><TableSkeleton /></Card>}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: PageProps<"/products/new">["searchParams"] }) {
+  const kind = oneOf(await searchParams, "kind", PRODUCT_KINDS) || undefined;
+  const raw = kind === "RawMaterial";
+  const header = (
+    <PageHeader
+      title={raw ? "New raw material" : "New product"}
+      back={raw ? { href: "/raw-materials", label: "Raw materials" } : { href: "/products", label: "Products" }}
+    />
+  );
+  return (
+    <>
+      {header}
+      <Form defaultKind={kind} />
+    </>
+  );
+}
+
+async function Form({ defaultKind }: { defaultKind?: (typeof PRODUCT_KINDS)[number] }) {
   const user = await getAppUser();
   if (!can(user, P.InventoryView)) return <NoAccess what="products" />;
   const [categories, units, subscription] = await Promise.all([
@@ -47,6 +64,7 @@ async function Content() {
   return (
     <Card>
       <ProductForm
+        defaultKind={defaultKind}
         categories={categories}
         units={units}
         disabledReason={

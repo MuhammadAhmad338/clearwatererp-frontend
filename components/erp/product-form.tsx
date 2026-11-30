@@ -1,15 +1,19 @@
 import { saveProduct } from "@/app/actions/erp";
 import { ActionForm } from "@/components/ui/action-form";
 import { CheckboxField, Field, SelectField, TextareaField } from "@/components/ui/form";
-import type { CategoryDto, ProductDto, UnitDto } from "@/lib/types";
+import { KIND_HINTS, KIND_LABELS } from "@/lib/product-kind";
+import { PRODUCT_KINDS, type CategoryDto, type ProductDto, type ProductKind, type UnitDto } from "@/lib/types";
 
 export function ProductForm({
   product,
   categories,
   units,
   disabledReason,
+  defaultKind,
 }: {
   product?: ProductDto;
+  /** Preselected kind for a new product (e.g. from the Raw materials page). */
+  defaultKind?: ProductKind;
   categories: CategoryDto[];
   units: UnitDto[];
   disabledReason?: string;
@@ -32,6 +36,13 @@ export function ProductForm({
             ]}
           />
         </div>
+        <SelectField
+          label="Kind"
+          name="kind"
+          defaultValue={product?.kind ?? defaultKind ?? "TradingGood"}
+          options={PRODUCT_KINDS.map((k) => ({ value: k, label: `${KIND_LABELS[k]} · ${KIND_HINTS[k]}` }))}
+          hint="Raw materials are listed on their own page and suggested on purchases and BOM components. Ignored for services."
+        />
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="SKU" name="sku" defaultValue={product?.sku} maxLength={50} hint="Your unique product code." required />
           <Field label="Barcode" name="barcode" defaultValue={product?.barcode ?? ""} maxLength={50} hint="Optional. Scan it to fill." />

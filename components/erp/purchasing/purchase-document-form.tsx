@@ -10,6 +10,7 @@ import { Field, FormErrorsContext, SelectField, TextareaField } from "@/componen
 import { formatMoney } from "@/lib/format";
 import { documentTotals, lineAmounts } from "@/lib/purchase-math";
 import type { ProductOption, ProductType, WarehouseDto } from "@/lib/types";
+import { PURCHASED_KINDS } from "@/lib/product-kind";
 import { ProductPicker } from "../product-picker";
 
 export type SupplierOption = { id: string; code: string; name: string; paymentTermsDays: number };
@@ -262,6 +263,8 @@ export function PurchaseDocumentForm({
                 <tr key={line.key} className="align-top">
                   <td className="py-1.5">
                     <ProductPicker
+                      prefer={PURCHASED_KINDS}
+                      preferLabel="raw materials & trading goods"
                       includeServices
                       invalid={showLineErrors && unfinished(line)}
                       onTextChange={(pendingText) => update(line.key, { pendingText })}

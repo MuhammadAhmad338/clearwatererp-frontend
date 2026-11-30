@@ -37,10 +37,14 @@ export async function erpGetOr404<T>(path: string): Promise<T> {
   }
 }
 
-/** Builds "?a=1&b=x", skipping empty values. */
-export function qs(params: Record<string, string | number | boolean | null | undefined>) {
+/** Builds "?a=1&b=x", skipping empty values. Arrays repeat the key (?kind=A&kind=B). */
+export function qs(params: Record<string, string | number | boolean | readonly string[] | null | undefined>) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
+    if (Array.isArray(v)) {
+      for (const item of v) if (item) q.append(k, item);
+      continue;
+    }
     if (v === undefined || v === null || v === "" || v === false) continue;
     q.set(k, String(v));
   }
