@@ -6,6 +6,9 @@ import {
   BoxIcon,
   BuildingIcon,
   ChartIcon,
+  ChequeIcon,
+  IdCardIcon,
+  RawMaterialIcon,
   ClipboardIcon,
   FactoryIcon,
   ListIcon,
@@ -41,6 +44,9 @@ const icons: Record<NavItem["icon"], typeof HomeIcon> = {
   factory: FactoryIcon,
   list: ListIcon,
   chart: ChartIcon,
+  cheque: ChequeIcon,
+  idCard: IdCardIcon,
+  raw: RawMaterialIcon,
 };
 
 export function SidebarNav({ permissions, features }: { permissions: string[]; features: string[] }) {

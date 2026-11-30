@@ -18,9 +18,11 @@ import {
 } from "@/components/ui/page";
 import { getAppUser } from "@/lib/auth";
 import { erpFetch, qs } from "@/lib/erp";
+import { KIND_GROUP_OPTIONS, KIND_GROUPS, type KindGroup } from "@/lib/product-kind";
+
 import { formatQty } from "@/lib/format";
 import { can, P } from "@/lib/permissions";
-import { hrefWith, pageParam, param, type SearchParams } from "@/lib/search-params";
+import { hrefWith, oneOf, pageParam, param, type SearchParams } from "@/lib/search-params";
 import type { PagedResult, StockLevelDto, WarehouseDto } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Stock levels" };
@@ -41,10 +43,12 @@ async function StockLevels({ searchParams }: { searchParams: Promise<SearchParam
   const search = param(sp, "search");
   const warehouseId = param(sp, "warehouseId");
   const includeZero = param(sp, "includeZero") === "1";
+  const group = oneOf(sp, "group", (Object.keys(KIND_GROUPS) as KindGroup[]));
+  const kind = group ? KIND_GROUPS[group] : [];
   const page = pageParam(sp);
 
   const [data, warehouses] = await Promise.all([
-    erpFetch<PagedResult<StockLevelDto>>(`/api/stock/levels${qs({ search, warehouseId, includeZero, page, pageSize: 50 })}`),
+    erpFetch<PagedResult<StockLevelDto>>(`/api/stock/levels${qs({ search, warehouseId, includeZero, kind, page, pageSize: 50 })}`),
     erpFetch<WarehouseDto[]>("/api/warehouses?includeInactive=true"),
   ]);
 
@@ -60,6 +64,7 @@ async function StockLevels({ searchParams }: { searchParams: Promise<SearchParam
             defaultValue={warehouseId}
             options={[{ value: "", label: "All warehouses" }, ...warehouses.map((w) => ({ value: w.id, label: `${w.code} · ${w.name}` }))]}
           />
+          <FilterSelect name="group" label="Items" defaultValue={group} options={KIND_GROUP_OPTIONS} />
           <FilterCheckbox name="includeZero" label="Include zero quantities" defaultChecked={includeZero} />
         </FilterBar>
         {data.items.length === 0 ? (
@@ -96,7 +101,10 @@ async function StockLevels({ searchParams }: { searchParams: Promise<SearchParam
                     <Link href={`/products/${l.productId}`} className="font-medium text-slate-900 hover:text-brand-700">
                       {l.productName}
                     </Link>
-                    <p className="font-mono text-xs text-slate-500">{l.sku}</p>
+                    <p className="text-xs text-slate-500">
+                      <span className="font-mono">{l.sku}</span>
+                      {l.productKind === "RawMaterial" && " · Raw material"}
+                    </p>
                   </Td>
                   <Td>
                     <span className="font-mono text-xs text-slate-500">{l.warehouseCode}</span> {l.warehouseName}

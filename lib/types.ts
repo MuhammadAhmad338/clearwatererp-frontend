@@ -132,6 +132,10 @@ export type WarehouseDto = {
 
 export type ProductType = "Stock" | "Service";
 
+/** What a stock item is for. null for services. */
+export type ProductKind = "RawMaterial" | "FinishedGood" | "TradingGood";
+export const PRODUCT_KINDS: ProductKind[] = ["RawMaterial", "FinishedGood", "TradingGood"];
+
 export type ProductDto = {
   id: string;
   sku: string;
@@ -139,6 +143,7 @@ export type ProductDto = {
   name: string;
   description: string | null;
   type: ProductType;
+  kind: ProductKind | null;
   categoryId: string | null;
   categoryName: string | null;
   unitId: string;
@@ -160,6 +165,7 @@ export type StockLevelDto = {
   warehouseName: string;
   quantity: number;
   unitSymbol: string;
+  productKind: ProductKind | null;
 };
 
 export type StockMovementType =
@@ -218,6 +224,7 @@ export type StockMovementDto = {
   referenceId: string;
   note: string | null;
   createdBy: string | null;
+  productKind: ProductKind | null;
 };
 
 export type LowStockDto = {
@@ -227,6 +234,7 @@ export type LowStockDto = {
   unitSymbol: string;
   onHand: number;
   reorderLevel: number;
+  productKind: ProductKind | null;
 };
 
 export type StockDocumentResult = { referenceType: string; referenceId: string; movements: StockMovementDto[] };
@@ -239,6 +247,8 @@ export type ProductOption = {
   unitSymbol: string;
   onHand: number;
   type: ProductType;
+  /** Unknown (undefined) for lines prefilled from an existing document. */
+  kind?: ProductKind | null;
   /** Current cost price (weighted average after purchases); prefills unit cost on purchase lines. */
   costPrice: number;
   /** Prefills the unit price on sales lines. */
@@ -893,4 +903,186 @@ export type WastageReportRow = {
   actualWastagePercent: number | null;
   excessQuantity: number;
   excessValue: number;
+};
+
+// ---------- Cheques (Pro plan) ----------
+
+export type ChequeDirection = "Received" | "Issued";
+export const CHEQUE_DIRECTIONS: ChequeDirection[] = ["Received", "Issued"];
+export type ChequeStatus = "Pending" | "Deposited" | "Cleared" | "Bounced" | "Cancelled";
+export const CHEQUE_STATUSES: ChequeStatus[] = ["Pending", "Deposited", "Cleared", "Bounced", "Cancelled"];
+
+export type ChequeEvent = { status: ChequeStatus; eventDate: string; note: string | null; createdBy: string | null; createdAt: string };
+
+/** daysToChequeDate: 0 = can be banked today, positive = post-dated, negative = date passed. */
+export type Cheque = {
+  id: string;
+  number: string;
+  direction: ChequeDirection;
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  chequeNumber: string;
+  bankName: string;
+  branchName: string | null;
+  chequeDate: string;
+  issueDate: string;
+  amount: number;
+  status: ChequeStatus;
+  daysToChequeDate: number;
+  depositAccount: string | null;
+  depositedOn: string | null;
+  clearedOn: string | null;
+  bouncedOn: string | null;
+  bounceReason: string | null;
+  bounceCount: number;
+  cancelledOn: string | null;
+  cancelReason: string | null;
+  paymentId: string | null;
+  paymentNumber: string | null;
+  note: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  events: ChequeEvent[];
+};
+
+export type ChequeSummaryRow = Pick<
+  Cheque,
+  "id" | "number" | "direction" | "partyId" | "partyName" | "chequeNumber" | "bankName" | "chequeDate" | "amount" | "status" | "daysToChequeDate"
+>;
+export type ChequeTotals = { count: number; amount: number };
+export type ChequeDirectionSummary = {
+  pending: ChequeTotals;
+  deposited: ChequeTotals;
+  bounced: ChequeTotals;
+  overdue: ChequeSummaryRow[];
+  dueSoon: ChequeSummaryRow[];
+};
+export type ChequeSummary = { today: string; dueWithinDays: number; received: ChequeDirectionSummary; issued: ChequeDirectionSummary };
+
+// ---------- Payroll (Pro plan) ----------
+
+export type PayFrequency = "Monthly" | "Weekly";
+export const PAY_FREQUENCIES: PayFrequency[] = ["Monthly", "Weekly"];
+export type EmployeeLoanType = "Advance" | "Loan";
+export const EMPLOYEE_LOAN_TYPES: EmployeeLoanType[] = ["Advance", "Loan"];
+export type EmployeeLoanStatus = "Active" | "Settled" | "Cancelled";
+export const EMPLOYEE_LOAN_STATUSES: EmployeeLoanStatus[] = ["Active", "Settled", "Cancelled"];
+export type PayRunStatus = "Draft" | "Finalised";
+export const PAY_RUN_STATUSES: PayRunStatus[] = ["Draft", "Finalised"];
+
+/** salary is per month (Monthly) or per week (Weekly). loanBalance: still to recover across active loans. */
+export type Employee = {
+  id: string;
+  code: string;
+  name: string;
+  nationalId: string | null;
+  phone: string | null;
+  address: string | null;
+  designation: string | null;
+  department: string | null;
+  joinDate: string;
+  leftOn: string | null;
+  isActive: boolean;
+  payFrequency: PayFrequency;
+  salary: number;
+  overtimeRatePerHour: number;
+  bankAccount: string | null;
+  notes: string | null;
+  loanBalance: number;
+  createdAt: string;
+};
+
+export type LoanRecovery = {
+  payRunId: string;
+  payRunNumber: string;
+  periodStart: string;
+  periodEnd: string;
+  runStatus: PayRunStatus;
+  amount: number;
+};
+
+/** recovered counts finalised runs only; pendingRecovery is what draft runs plan to take. recoveries: GET by id only. */
+export type EmployeeLoan = {
+  id: string;
+  number: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  type: EmployeeLoanType;
+  loanDate: string;
+  amount: number;
+  instalmentAmount: number;
+  recovered: number;
+  outstanding: number;
+  pendingRecovery: number;
+  status: EmployeeLoanStatus;
+  method: PaymentMethod;
+  reference: string | null;
+  note: string | null;
+  cancelledOn: string | null;
+  cancelReason: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  recoveries: LoanRecovery[];
+};
+
+export type PayslipRecovery = { loanId: string; loanNumber: string; loanType: EmployeeLoanType; amount: number };
+
+export type Payslip = {
+  id: string;
+  payRunId: string;
+  payRunNumber: string;
+  frequency: PayFrequency;
+  periodStart: string;
+  periodEnd: string;
+  runStatus: PayRunStatus;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  designation: string | null;
+  salary: number;
+  daysInPeriod: number;
+  absentDays: number;
+  absentDeduction: number;
+  overtimeHours: number;
+  overtimeRatePerHour: number;
+  overtimeAmount: number;
+  bonus: number;
+  grossPay: number;
+  loanRecovery: number;
+  otherDeductions: number;
+  netPay: number;
+  note: string | null;
+  isPaid: boolean;
+  paidOn: string | null;
+  paidMethod: PaymentMethod | null;
+  paidReference: string | null;
+  recoveries: PayslipRecovery[];
+};
+
+export type PayRunSummary = {
+  id: string;
+  number: string;
+  frequency: PayFrequency;
+  periodStart: string;
+  periodEnd: string;
+  status: PayRunStatus;
+  employeeCount: number;
+  totalGross: number;
+  totalLoanRecovery: number;
+  totalOtherDeductions: number;
+  totalNet: number;
+  paidCount: number;
+  paidAmount: number;
+  createdAt: string;
+};
+
+export type PayRun = {
+  summary: PayRunSummary;
+  note: string | null;
+  finalisedAt: string | null;
+  finalisedBy: string | null;
+  createdBy: string | null;
+  payslips: Payslip[];
 };

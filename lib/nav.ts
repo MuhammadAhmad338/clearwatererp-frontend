@@ -22,7 +22,10 @@ export type NavItem = {
     | "undo"
     | "factory"
     | "list"
-    | "chart";
+    | "chart"
+    | "cheque"
+    | "idCard"
+    | "raw";
   permission?: string;
   /** Plan-only module: hidden unless the company's plan includes it. */
   feature?: PlanFeature;
@@ -36,6 +39,7 @@ export const navSections: NavSection[] = [
     title: "Inventory",
     items: [
       { href: "/products", label: "Products", icon: "box", permission: P.InventoryView },
+      { href: "/raw-materials", label: "Raw materials", icon: "raw", permission: P.InventoryView },
       { href: "/stock", label: "Stock levels", icon: "layers", permission: P.InventoryView },
       { href: "/stock/movements", label: "Stock movements", icon: "history", permission: P.InventoryView },
       { href: "/warehouses", label: "Warehouses", icon: "building", permission: P.InventoryView },
@@ -69,6 +73,20 @@ export const navSections: NavSection[] = [
       { href: "/purchases/returns", label: "Purchase returns", icon: "undo", permission: P.PurchasesView },
       { href: "/suppliers", label: "Suppliers", icon: "truck", permission: P.SuppliersView },
       { href: "/suppliers/payments", label: "Supplier payments", icon: "wallet", permission: P.SuppliersView },
+    ],
+  },
+  {
+    title: "Finance",
+    items: [
+      { href: "/cheques", label: "Cheques", icon: "cheque", permission: P.ChequesView, feature: "Cheques" },
+    ],
+  },
+  {
+    title: "Payroll",
+    items: [
+      { href: "/payroll/runs", label: "Pay runs", icon: "receipt", permission: P.PayrollView, feature: "Payroll" },
+      { href: "/payroll/employees", label: "Employees", icon: "idCard", permission: P.PayrollView, feature: "Payroll" },
+      { href: "/payroll/loans", label: "Loans & advances", icon: "wallet", permission: P.PayrollView, feature: "Payroll" },
     ],
   },
   {

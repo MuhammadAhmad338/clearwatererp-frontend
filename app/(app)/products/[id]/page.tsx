@@ -6,6 +6,7 @@ import { MovementTypeBadge } from "@/components/erp/stock-badges";
 import { ProductForm } from "@/components/erp/product-form";
 import { ConfirmAction } from "@/components/ui/action-form";
 import { Badge, Card, EmptyState, NoAccess, PageHeader, Table, TableSkeleton, Td, Th } from "@/components/ui/page";
+import { KIND_LABELS, listHrefFor } from "@/lib/product-kind";
 import { getAppUser } from "@/lib/auth";
 import { erpFetch, erpGetOr404, qs } from "@/lib/erp";
 import { formatDateTime, formatMoney, formatQty } from "@/lib/format";
@@ -43,12 +44,16 @@ async function Content({ params }: { params: PageProps<"/products/[id]">["params
   return (
     <>
       <PageHeader
-        back={{ href: "/products", label: "Products" }}
+        back={listHrefFor(product.kind)}
         title={
           <span className="flex flex-wrap items-center gap-3">
             {product.name}
             {!product.isActive && <Badge>Inactive</Badge>}
-            {product.type === "Service" && <Badge tone="blue">Service</Badge>}
+            {product.type === "Service" ? (
+              <Badge tone="blue">Service</Badge>
+            ) : (
+              product.kind && <Badge tone={product.kind === "RawMaterial" ? "amber" : "gray"}>{KIND_LABELS[product.kind]}</Badge>
+            )}
             {low && <Badge tone="amber">Low stock</Badge>}
           </span>
         }

@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/format";
 import { documentTotals, lineAmounts } from "@/lib/purchase-math";
 import { invoiceDeductions } from "@/lib/sales-math";
 import type { ProductOption, ProductType, WarehouseDto } from "@/lib/types";
+import { SELLABLE_KINDS } from "@/lib/product-kind";
 import { ProductPicker } from "../product-picker";
 import { CustomerSelect } from "./customer-select";
 
@@ -300,6 +301,8 @@ export function SalesDocumentForm({
                 <tr key={line.key} className="align-top">
                   <td className="py-1.5">
                     <ProductPicker
+                      prefer={SELLABLE_KINDS}
+                      preferLabel="products"
                       includeServices
                       invalid={showLineErrors && unfinished(line)}
                       onTextChange={(pendingText) => update(line.key, { pendingText })}

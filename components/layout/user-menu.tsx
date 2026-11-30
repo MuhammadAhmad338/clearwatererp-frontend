@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { logout } from "@/app/actions/auth";
 import { ChevronDownIcon, KeyIcon, LogoutIcon } from "@/components/icons";
 import { initials } from "@/lib/format";
 import { useAppDispatch } from "@/lib/store/hooks";
@@ -62,8 +61,11 @@ export function UserMenu({ fullName, email, role, companyName }: Props) {
               <KeyIcon className="size-4 text-slate-400" />
               Account & password
             </Link>
-            {/* Clearing the store also removes this user's saved drafts from the browser. */}
-            <form action={logout} onSubmit={() => dispatch(sessionCleared())}>
+            {/* Clearing the store also removes this user's saved drafts from the browser.
+                A plain GET to the /logout route (not a server action), so signing out also works
+                when the session cookie has already expired: an action would be redirected to
+                /login by the proxy and fail with "An unexpected response was received from the server". */}
+            <form action="/logout" method="get" onSubmit={() => dispatch(sessionCleared())}>
               <button
                 type="submit"
                 role="menuitem"

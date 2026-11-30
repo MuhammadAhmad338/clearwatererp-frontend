@@ -118,6 +118,8 @@ export function BomForm({
         <div className="sm:col-span-2">
           <p className="mb-1.5 block text-sm font-medium text-slate-700">Finished product</p>
           <ProductPicker
+            prefer={["FinishedGood"]}
+            preferLabel="finished goods"
             value={product}
             invalid={showErrors && !product}
             onTextChange={setProductText}
@@ -186,6 +188,8 @@ export function BomForm({
                 <tr key={line.key} className="align-top">
                   <td className="py-1.5">
                     <ProductPicker
+                      prefer={["RawMaterial"]}
+                      preferLabel="raw materials"
                       value={line.component}
                       invalid={showErrors && unfinished(line)}
                       onTextChange={(pendingText) => update(line.key, { pendingText })}

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { logout } from "@/app/actions/auth";
 import { getCurrentUser } from "@/lib/auth";
 import { ForcedPasswordForm } from "./forced-password-form";
 
@@ -14,7 +13,7 @@ export default function ChangePasswordPage() {
       <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-lg bg-slate-100" />}>
         <Gate />
       </Suspense>
-      <form action={logout} className="mt-8 text-center">
+      <form action="/logout" method="get" className="mt-8 text-center">
         <button type="submit" className="text-sm font-medium text-slate-500 hover:text-slate-700">
           Sign out
         </button>

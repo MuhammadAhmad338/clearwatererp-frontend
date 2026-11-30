@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { apiFetch, ApiError, ErrorCode } from "@/lib/api";
-import { clearSession, getSessionToken, setSession } from "@/lib/session";
+import { getSessionToken, setSession } from "@/lib/session";
 import type { AuthResponse, FormState } from "@/lib/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -142,7 +142,5 @@ export async function completeRequiredPasswordChange(_prev: FormState, formData:
   return result;
 }
 
-export async function logout() {
-  await clearSession();
-  redirect("/login");
-}
+// Signing out is the GET /logout route (app/logout/route.ts), not a server action: it must also
+// work once the session cookie has expired, when the proxy would redirect an action request.

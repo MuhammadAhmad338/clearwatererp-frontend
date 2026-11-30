@@ -109,3 +109,12 @@ export const ListIcon = (p: IconProps) => (
 export const ChartIcon = (p: IconProps) => (
   <Icon {...p}><path d="M4 20V4" /><path d="M4 20h16" /><path d="M8 16v-4M12 16V8M16 16v-6" /></Icon>
 );
+export const ChequeIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="2.5" y="6" width="19" height="12" rx="2" /><path d="M6 10h6M6 14h4" /><path d="m14 14 2-2 1.5 1.5L19 12" /></Icon>
+);
+export const IdCardIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="M6 16a3 3 0 0 1 6 0" /><path d="M15 10h3M15 13h3" /></Icon>
+);
+export const RawMaterialIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="3" y="5" width="18" height="4" rx="1" /><rect x="3" y="10" width="18" height="4" rx="1" /><rect x="3" y="15" width="18" height="4" rx="1" /><path d="M7 7h.01M7 12h.01M7 17h.01" /></Icon>
+);

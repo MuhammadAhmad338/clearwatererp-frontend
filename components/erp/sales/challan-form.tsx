@@ -9,6 +9,7 @@ import { buttonClass } from "@/components/ui/button-class";
 import { Field, SelectField, TextareaField } from "@/components/ui/form";
 import { formatQty } from "@/lib/format";
 import type { ProductOption, WarehouseDto } from "@/lib/types";
+import { SELLABLE_KINDS } from "@/lib/product-kind";
 import { ProductPicker } from "../product-picker";
 import { CustomerSelect } from "./customer-select";
 import type { CustomerOption } from "./sales-document-form";
@@ -189,6 +190,8 @@ export function ChallanForm({
                   <tr key={line.key} className="align-top">
                     <td className="py-1.5">
                       <ProductPicker
+                      prefer={SELLABLE_KINDS}
+                      preferLabel="products"
                         invalid={showLineErrors && unfinished(line)}
                         onTextChange={(pendingText) => update(line.key, { pendingText })}
                         value={line.product}

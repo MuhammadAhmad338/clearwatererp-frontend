@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { searchProductOptions } from "@/app/actions/erp";
 import { formatQty } from "@/lib/format";
-import type { ProductOption } from "@/lib/types";
+import { KIND_LABELS } from "@/lib/product-kind";
+import type { ProductKind, ProductOption } from "@/lib/types";
 
 /** A typed code/name that clearly means one product: exact SKU or name, or the only search result. */
 function exactMatch(text: string, options: ProductOption[]) {
@@ -24,6 +25,8 @@ export function ProductPicker({
   invalid,
   includeServices = false,
   onTextChange,
+  prefer,
+  preferLabel,
 }: {
   value: ProductOption | null;
   onChange: (product: ProductOption | null) => void;
@@ -31,12 +34,20 @@ export function ProductPicker({
   includeServices?: boolean;
   /** Reports text typed but not (yet) picked, so the form can flag the line. */
   onTextChange?: (text: string) => void;
+  /** Kinds listed by default (e.g. raw materials on purchases). "Show all items" lifts it; nothing is blocked. */
+  prefer?: ProductKind[];
+  /** What the preferred list is called, e.g. "raw materials". */
+  preferLabel?: string;
 }) {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ProductOption[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+  const narrowed = !!prefer?.length && !showAll;
+  const kinds = narrowed ? prefer! : [];
+  const kindsKey = kinds.join(",");
   const listId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -45,7 +56,7 @@ export function ProductPicker({
     let cancelled = false;
     const t = setTimeout(async () => {
       setLoading(true);
-      const results = await searchProductOptions(query, includeServices);
+      const results = await searchProductOptions(query, includeServices, kindsKey ? (kindsKey.split(",") as ProductKind[]) : []);
       if (!cancelled) {
         setOptions(results);
         setActive(0);
@@ -56,7 +67,7 @@ export function ProductPicker({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [query, open, includeServices]);
+  }, [query, open, includeServices, kindsKey]);
 
   const setText = (text: string) => {
     setQuery(text);
@@ -75,7 +86,9 @@ export function ProductPicker({
     setOpen(false);
     const text = query.trim();
     if (!text) return;
-    const match = exactMatch(text, await searchProductOptions(text, includeServices));
+    // A scanned barcode or typed SKU can be any item: fall back to everything when the preferred kinds don't have it.
+    let match = exactMatch(text, await searchProductOptions(text, includeServices, kinds));
+    if (!match && kinds.length) match = exactMatch(text, await searchProductOptions(text, includeServices));
     if (match) choose(match);
   };
 
@@ -96,7 +109,9 @@ export function ProductPicker({
             <span className="font-mono">{value.sku}</span> ·{" "}
             {value.type === "Service"
               ? "Service"
-              : Number.isFinite(value.onHand)
+              : prefer?.length && value.kind && !prefer.includes(value.kind)
+                ? `${KIND_LABELS[value.kind]} · ${formatQty(value.onHand)} ${value.unitSymbol} on hand`
+                : Number.isFinite(value.onHand)
                 ? `${formatQty(value.onHand)} ${value.unitSymbol} on hand`
                 : value.unitSymbol}
           </span>
@@ -156,7 +171,7 @@ export function ProductPicker({
             <li className="px-3 py-2 text-sm text-slate-500">Searching…</li>
           ) : options.length === 0 ? (
             <li className="px-3 py-2 text-sm text-slate-500">
-              {includeServices ? "No products found." : "No stock items found."}{" "}
+              {narrowed ? `No ${preferLabel ?? "matching items"} found.` : includeServices ? "No products found." : "No stock items found."}{" "}
               <Link
                 href="/products/new"
                 target="_blank"
@@ -183,9 +198,25 @@ export function ProductPicker({
                 <span className="block text-xs text-slate-500">
                   <span className="font-mono">{p.sku}</span> ·{" "}
                   {p.type === "Service" ? "Service" : `${formatQty(p.onHand)} ${p.unitSymbol} on hand`}
+                  {showAll && p.kind && ` · ${KIND_LABELS[p.kind]}`}
                 </span>
               </li>
             ))
+          )}
+          {!!prefer?.length && (
+            <li className="border-t border-slate-100 px-3 py-1.5 text-xs text-slate-500">
+              {showAll ? "Showing all items." : `Showing ${preferLabel ?? "suggested items"}.`}{" "}
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setShowAll((v) => !v);
+                }}
+                className="font-semibold text-brand-600 hover:text-brand-700"
+              >
+                {showAll ? `Only ${preferLabel ?? "suggested"}` : "Show all items"}
+              </button>
+            </li>
           )}
         </ul>
       )}
